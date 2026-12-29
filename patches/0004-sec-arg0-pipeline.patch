@@ -1,0 +1,98 @@
+Subject: [ONYX-LINUX DRAFT] SEC: capture entry x0 into Arg0 pipeline
+
+DRAFT ONLY -- DO NOT APPLY MECHANICALLY. NOT applied, NOT built,
+NOT device-tested. Written 2026-12-24 as a design draft per
+docs/boot-chain/SEC_ARG0_PIPELINE.md. See SEC_ARG0_PATCH_NOTES.md.
+
+Anchor warning: context lines below are reconstructed from the audit
+record in docs/boot-chain/PATCH_0008_ALIGNMENT.md section 2.3
+(ModuleEntryPoint.S: "bl PlatformAssemblyInitialize", then
+EL1_OR_EL2(x0), "mrs x0,sctlr_el1", MOV64(x0,PcdCPUCoresStackBase),
+"ldr x0,=SecEntry; blr x0"; Sec.c: SecMain(VOID)/SecEntry(VOID)).
+They are NOT verbatim upstream text; hunk line counts/offsets are
+indicative only and this file is expected NOT to git-apply cleanly.
+Placement must be done by hand against the real tree after the
+register-clobber audit gate (SEC_ARG0_PIPELINE.md section 2.3,
+items A1-A6) passes. Baseline: Mu-Silicium HEAD 96d84def... +
+local patches 0001-0003 (see patches/README.md).
+
+Purpose: upstream SEC overwrites x0 before any C code runs, losing
+the ABL-passed runtime FDT address. Save x0 in callee-saved x19 as
+the very first entry instruction, restore it into x0 immediately
+before branching to SecEntry, and thread it through
+SecEntry(UINT64 Arg0) -> SecMain(UINT64 Arg0). No consumer yet:
+0005 wires the ONYX_FDT_HANDOFF guard + HOB publication. With the
+guard switch off, Arg0 is ignored and behaviour matches upstream.
+
+diff --git a/Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S b/Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S
+--- a/Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S
++++ b/Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S
+@@ ModuleEntryPoint entry (anchor fragment, hand-place) @@
+ ModuleEntryPoint:
++  // ONYX-LINUX 0004 DRAFT: capture entry x0 (ABL runtime FDT address
++  // on onyx) before anything overwrites it. x19 is AAPCS64
++  // callee-saved; audit gate A1-A4 must confirm
++  // PlatformAssemblyInitialize and the EL1_OR_EL2 path preserve it.
++  mov   x19, x0
+   bl    PlatformAssemblyInitialize
+   EL1_OR_EL2 (x0)
+   mrs   x0, sctlr_el1
+   MOV64 (x0, PcdCPUCoresStackBase)
+   // ... stack setup and remaining upstream entry code unchanged ...
+-  ldr   x0, =SecEntry
+-  blr   x0
++  // ONYX-LINUX 0004 DRAFT: restore captured Arg0 as first argument.
++  // Branch target moves to x1 so it no longer overwrites x0;
++  // audit gate A3 must confirm x1 is not live at this point.
++  mov   x0, x19
++  ldr   x1, =SecEntry
++  blr   x1
+
+diff --git a/Silicon/Silicium/SiliciumPkg/Sec/Sec.c b/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
+--- a/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
++++ b/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
+@@ SecMain signature (anchor fragment, hand-place) @@
+ VOID
+ SecMain (
+-  VOID
++  IN UINT64  Arg0
+   )
+ {
++  // ONYX-LINUX 0004 DRAFT: Arg0 is the entry x0 captured in
++  // ModuleEntryPoint.S. Consumed by the ONYX_FDT_HANDOFF guard
++  // wiring in 0005; ignored (upstream-equivalent) when the guard
++  // switch is off.
++#ifndef ONYX_FDT_HANDOFF
++  (VOID)Arg0;
++#endif
+   PlatformInitialize ();
+   // ... SerialPortInitialize() + version print (upstream) ...
+   InitializeMemory ();
+   // ... BuildCpuHob, PlatformPeim, DXE hand-off (upstream) ...
+ }
+@@ SecEntry signature (anchor fragment, hand-place) @@
+ VOID
+ SecEntry (
+-  VOID
++  IN UINT64  Arg0
+   )
+ {
+-  SecMain ();
++  SecMain (Arg0);
+ }
+
+diff --git a/Silicon/Silicium/SiliciumPkg/Sec/Sec.h b/Silicon/Silicium/SiliciumPkg/Sec/Sec.h
+--- a/Silicon/Silicium/SiliciumPkg/Sec/Sec.h
++++ b/Silicon/Silicium/SiliciumPkg/Sec/Sec.h
+@@ declarations, IF present in Sec.h (audit gate A5; hand-place) @@
+ VOID
+ SecMain (
+-  VOID
++  IN UINT64  Arg0
+   );
+
+ VOID
+ SecEntry (
+-  VOID
++  IN UINT64  Arg0
+   );

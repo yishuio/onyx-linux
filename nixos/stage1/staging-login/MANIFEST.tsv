@@ -1,0 +1,7 @@
+installed_path	type	mode	size	sha256	source
+etc	dir	0755	-	-	-
+etc/onyx	dir	0755	-	-	-
+etc/passwd	file	0644	30	79492b90d473e2387338ef1518dfbceb9e3392ae5740235a6696621e42218efa	etc/passwd
+etc/shells	file	0644	8	a769faefd4d6187be0b7f25439217860168d3c8cb5b6b9e09b5943bef9dca8ec	etc/shells
+etc/group	file	0644	10	7a696fcfba89a55a6d73fa1a03c7f071fad2141340027b17a25db249e26b9be8	etc/group
+root	dir	0700	-	-	-

@@ -1,0 +1,28 @@
+Subject: [ONYX-LINUX local] BootShim: text_offset=0, image_size=shim+FD
+
+Exported via real `git diff` in research/Mu-Silicium-build on
+2026-12-24 after user plain-words confirmation. Identical in
+content to the earlier hand-reconstructed diff (hunk header and
++/- lines verified equal).
+
+Upstream wrote text_offset=FD_BASE (0xA7100000) and
+image_size=FD_SIZE; onyx ABL jump=load+text_offset would jump
+out of RAM. Shim size 112 bytes (0x70, per acceptance-patched.json).
+
+diff --git a/BootShim/BootShim.S b/BootShim/BootShim.S
+index 4d20855..935fc45 100644
+--- a/BootShim/BootShim.S
++++ b/BootShim/BootShim.S
+@@ -4,10 +4,10 @@ _Head:
+ 
+ #if REQUIRES_KERNEL_HEADER == 1
+ _StackBase:
+-  .quad FD_BASE         /* Text Offset */
++  .quad 0               /* Text Offset: onyx ABL jump=load+text_offset, must be 0 (local patch) */
+ 
+ _StackSize:
+-  .quad FD_SIZE         /* Image Size */
++  .quad FD_SIZE + 112   /* Image Size: shim(112)+FD (local patch) */
+   .quad 0               /* Flags */
+   .quad 0               /* Reserved */
+   .quad 0               /* Reserved */

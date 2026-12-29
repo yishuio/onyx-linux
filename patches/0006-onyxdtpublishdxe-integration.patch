@@ -1,0 +1,856 @@
+Subject: [ONYX-LINUX local] Integrate OnyxDtPublishDxe into onyxPkg (DSC/FDF)
+
+Exported via real `git diff` (with intent-to-add for the new
+driver directory) in research/Mu-Silicium-build on 2026-12-24
+after user plain-words confirmation. UNVERIFIED, not for flashing.
+Regenerated after the first-build compile fix (gBS->AllocatePages
+for EfiACPIReclaimMemory; see artifacts/build-logs/11-*.log fail
+and 12-*.log success).
+
+New files copied from onyx-linux/edk2/OnyxDtPublishDxe/ (source of
+truth; .c/.h byte-identical to source, .inf header note updated):
+  OnyxDtPublishDxe.c   sha256 e79b779ca5e9d577e67eddd4122db27b2e7507c9091a91d35b53452729bd6efb
+  OnyxDtPublishDxe.h   sha256 09228fd7b709d2a37663a30d45474c828f0bf15f8d9c02d1755874fc24ff7ef4
+  OnyxDtPublishDxe.inf sha256 99b2139b0637c6e773599f830ff40bbadd73574a723974f22f0ea923f045e907 (in-tree copy)
+
+DSC: one component line under [Components].
+FDF: one INF line in FVMAIN after IortDtDxe, stock DtPlatformDxe
+stays commented out (route A, DT_PLATFORM_AUDIT.md).
+
+Build result 2026-12-24: RELEASE success, OnyxDtPublishDxe.efi
+11264 B, FVMAIN 6819840 total / 6817416 used / 2424 free (grew
+from 6807552/6806056/1496; no overflow), FVMAIN_COMPACT 36%Full.
+FD sha256 54b148180882e7473a0582ef089c79cc9c3fbd3c823880ddecfffc8e3eba4843
+img sha256 b919ad959a6539624c68972ec58b260f6a474b911fb625c542a360ad0b38dc35
+Static acceptance ACCEPT_STATIC_ONLY 14/14. UNVERIFIED.
+
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.c b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.c
+new file mode 100644
+index 0000000..efbebc9
+--- /dev/null
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.c
+@@ -0,0 +1,640 @@
++/** @file
++  OnyxDtPublishDxe.c -- minimal runtime-FDT publication driver (route A).
++
++  UNVERIFIED: host-side implementation preparation only (2026-12-24).
++  Not built with EDK2, not run on any device, not integrated into
++  onyx.dsc / onyx.fdf. Static host check only; see STATIC_CHECK.md.
++
++  Design basis:
++    - docs/boot-chain/DT_PLATFORM_AUDIT.md section 5.2 route A
++      (self-built minimal publisher instead of the stock driver);
++    - docs/boot-chain/DT_ACPI_PUBLICATION_DESIGN.md section 2
++      (runtime FDT is the only source, /chosen sanitisation,
++      fail-closed, static DTB never used as the runtime DT);
++    - docs/boot-chain/HANDOFF_DESIGN.md section 3 (ownership moves at
++      copy time, bootargs whitelist, idempotent IORT fixup).
++
++  Behaviour, in order:
++    1. Read the SEC extension HOB (see OnyxDtPublishDxe.h).
++    2. Re-validate: version/status/result, FDT magic, header check,
++       totalsize exact match and <= 16 MiB, 8-byte alignment.
++    3. Allocate pages of a type that survives ExitBootServices,
++       copy the FDT there (ownership transfer point).
++    4. Sanitise /chosen on the copy only; the original is untouched.
++    5. Apply the idempotent UFS CacheCoherency fixup on the copy.
++    6. Publish the copy with InstallConfigurationTable() under the
++       standard FDT configuration-table GUID.
++
++  Fail-closed contract: any failure logs an "ONYX: dtpublish ..."
++  DEBUG marker, frees the copy if one was allocated, and returns an
++  error. Nothing is published on failure. This driver deliberately
++  has no firmware-variable access, no setup-form handling, and no
++  alternative firmware-table branch, and it never falls back to a
++  static DTB.
++
++  Copyright (c) 2026, ONYX-LINUX contributors. SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++
++#include <Uefi.h>
++#include <Library/DebugLib.h>
++#include <Library/FdtLib.h>
++#include <Library/HobLib.h>
++#include <Library/MemoryAllocationLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Guid/Fdt.h>
++
++#include "OnyxDtPublishDxe.h"
++
++EFI_GUID  gOnyxFdtHandoffHobGuid = ONYX_FDT_HANDOFF_HOB_GUID;
++
++//
++// /chosen properties that must not reach Linux (design section 2.4):
++// the ABL initrd range is never adopted by default, and the seed
++// values belong to the Android boot session, not to this one.
++//
++STATIC CONST CHAR8  *mChosenPropsToDelete[] = {
++  "linux,initrd-start",
++  "linux,initrd-end",
++  "kaslr-seed",
++  "rng-seed",
++};
++
++//
++// bootargs whitelist (HANDOFF_DESIGN.md section 3.3). Anything not
++// listed here is dropped, which also excludes every androidboot.*
++// parameter and every parameter that could move the handoff surface
++// itself (initrd=, dtb=, mem=, ...). Keep this list in sync with
++// that document and with scripts/test-handoff-synthetic.py.
++//
++STATIC CONST CHAR8  *mBootargsWhitelist[] = {
++  "console",
++  "earlycon",
++  "loglevel",
++  "ignore_loglevel",
++  "quiet",
++  "debug",
++  "rootwait",
++  "rootfstype",
++  "init",
++  "rdinit",
++  "panic",
++  "oops",
++  "earlyprintk",
++  "keep_bootcon",
++  "clk_ignore_unused",
++  "pd_ignore_unused",
++  "regulator_ignore_unused",
++  "iommu.passthrough",
++  "arm64.nopauth",
++  "kasan.mode",
++  "nokaslr",
++  "kaslr",
++};
++
++//
++// Written when no whitelisted token survives (or bootargs is absent
++// or unparseable): an explicit fallback instead of an empty string,
++// whose meaning varies between stub versions.
++//
++STATIC CONST CHAR8  mBootargsFallback[] = "console=tty0 loglevel=7";
++
++#define ONYX_BOOTARGS_BUFFER_SIZE  1024
++
++STATIC
++UINTN
++OnyxStrLen (
++  IN CONST CHAR8  *String
++  )
++{
++  UINTN  Length;
++
++  Length = 0;
++  while (String[Length] != '\0') {
++    Length++;
++  }
++
++  return Length;
++}
++
++STATIC
++BOOLEAN
++OnyxKeyEquals (
++  IN CONST CHAR8  *Token,
++  IN UINTN        TokenKeyLength,
++  IN CONST CHAR8  *Key
++  )
++{
++  UINTN  Index;
++
++  if (OnyxStrLen (Key) != TokenKeyLength) {
++    return FALSE;
++  }
++
++  for (Index = 0; Index < TokenKeyLength; Index++) {
++    if (Token[Index] != Key[Index]) {
++      return FALSE;
++    }
++  }
++
++  return TRUE;
++}
++
++STATIC
++BOOLEAN
++OnyxKeyWhitelisted (
++  IN CONST CHAR8  *Token,
++  IN UINTN        TokenKeyLength
++  )
++{
++  UINTN  Index;
++
++  for (Index = 0;
++       Index < (sizeof (mBootargsWhitelist) / sizeof (mBootargsWhitelist[0]));
++       Index++)
++  {
++    if (OnyxKeyEquals (Token, TokenKeyLength, mBootargsWhitelist[Index])) {
++      return TRUE;
++    }
++  }
++
++  return FALSE;
++}
++
++/**
++  Rewrite bootargs in place on the FDT copy by whitelist.
++
++  Skeleton implementation (UNVERIFIED): whitespace tokenisation,
++  key match against mBootargsWhitelist, kept tokens rejoined in
++  original order. Tokens containing a double quote are dropped
++  whole, so a quoted value can never smuggle extra parameters into
++  the rejoined string.
++
++  TODO(complete-tokenisation): quote-aware tokenising, single-value
++  key last-wins with stable position, and console= multi-value
++  ordering exactly as modelled in HANDOFF_DESIGN.md section 3.3 and
++  scripts/test-handoff-synthetic.py. Until then duplicates of a
++  single-value key are kept as-is, which the kernel resolves as
++  last-wins for most parameters but is not yet proven equivalent.
++
++  @param[in,out] Fdt          FDT copy, already opened with slack.
++  @param[in]     ChosenOffset Offset of the /chosen node.
++
++  @retval EFI_SUCCESS         bootargs rewritten (or fallback set).
++  @retval others              FdtSetProp failed; caller must not publish.
++**/
++STATIC
++EFI_STATUS
++OnyxSanitizeBootargs (
++  IN OUT VOID   *Fdt,
++  IN     INT32  ChosenOffset
++  )
++{
++  CONST CHAR8  *Original;
++  INT32        OriginalLength;
++  CHAR8        Rewritten[ONYX_BOOTARGS_BUFFER_SIZE];
++  UINTN        RewrittenLength;
++  UINTN        Cursor;
++  UINTN        TokenStart;
++  UINTN        TokenEnd;
++  UINTN        KeyEnd;
++  UINTN        Index;
++  BOOLEAN      HasQuote;
++  BOOLEAN      Parseable;
++  INT32        FdtStatus;
++
++  Original = (CONST CHAR8 *)FdtGetProp (
++                              Fdt,
++                              ChosenOffset,
++                              "bootargs",
++                              &OriginalLength
++                              );
++  RewrittenLength = 0;
++  Parseable       = TRUE;
++
++  if ((Original == NULL) || (OriginalLength <= 0)) {
++    //
++    // Absent or empty: fall through with an empty rewrite so the
++    // fallback below is written.
++    //
++    Original       = "";
++    OriginalLength = 1;
++  } else if (Original[OriginalLength - 1] != '\0') {
++    //
++    // Not NUL-terminated within its property length: unparseable,
++    // discard the whole string (fail-closed) and use the fallback.
++    //
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish bootargs not terminated, using fallback\n"));
++    Parseable = FALSE;
++  }
++
++  if (Parseable) {
++    Cursor = 0;
++    while (Original[Cursor] != '\0') {
++      while ((Original[Cursor] == ' ') || (Original[Cursor] == '\t')) {
++        Cursor++;
++      }
++
++      if (Original[Cursor] == '\0') {
++        break;
++      }
++
++      TokenStart = Cursor;
++      HasQuote   = FALSE;
++      while ((Original[Cursor] != '\0') &&
++             (Original[Cursor] != ' ') &&
++             (Original[Cursor] != '\t'))
++      {
++        if (Original[Cursor] == '"') {
++          HasQuote = TRUE;
++        }
++
++        Cursor++;
++      }
++
++      TokenEnd = Cursor;
++      KeyEnd   = TokenStart;
++      while ((KeyEnd < TokenEnd) && (Original[KeyEnd] != '=')) {
++        KeyEnd++;
++      }
++
++      if (HasQuote ||
++          !OnyxKeyWhitelisted (&Original[TokenStart], KeyEnd - TokenStart))
++      {
++        continue;
++      }
++
++      //
++      // Append "token" plus a separating space when needed. If the
++      // whitelist result would overflow the buffer, discard the
++      // whole rewrite and use the fallback rather than truncating
++      // a token mid-value.
++      //
++      if (RewrittenLength +
++          ((RewrittenLength > 0) ? 1 : 0) +
++          (TokenEnd - TokenStart) + 1 > sizeof (Rewritten))
++      {
++        DEBUG ((DEBUG_ERROR, "ONYX: dtpublish bootargs rewrite overflow, using fallback\n"));
++        RewrittenLength = 0;
++        break;
++      }
++
++      if (RewrittenLength > 0) {
++        Rewritten[RewrittenLength++] = ' ';
++      }
++
++      for (Index = TokenStart; Index < TokenEnd; Index++) {
++        Rewritten[RewrittenLength++] = Original[Index];
++      }
++    }
++  }
++
++  if (RewrittenLength == 0) {
++    for (Index = 0; mBootargsFallback[Index] != '\0'; Index++) {
++      Rewritten[RewrittenLength++] = mBootargsFallback[Index];
++    }
++  }
++
++  Rewritten[RewrittenLength] = '\0';
++
++  FdtStatus = FdtSetProp (
++                Fdt,
++                ChosenOffset,
++                "bootargs",
++                Rewritten,
++                (INT32)(RewrittenLength + 1)
++                );
++  if (FdtStatus != 0) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish set bootargs failed fdt=%d\n", FdtStatus));
++    return EFI_DEVICE_ERROR;
++  }
++
++  return EFI_SUCCESS;
++}
++
++/**
++  Sanitise /chosen on the FDT copy. The original FDT is not touched.
++
++  @retval EFI_SUCCESS  /chosen present and sanitised.
++  @retval others       Caller must not publish.
++**/
++STATIC
++EFI_STATUS
++OnyxSanitizeChosen (
++  IN OUT VOID  *Fdt
++  )
++{
++  INT32       ChosenOffset;
++  INT32       FdtStatus;
++  UINTN       Index;
++  EFI_STATUS  Status;
++
++  ChosenOffset = FdtPathOffset (Fdt, "/chosen");
++  if (ChosenOffset < 0) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish no /chosen node fdt=%d\n", ChosenOffset));
++    return EFI_NOT_FOUND;
++  }
++
++  for (Index = 0;
++       Index < (sizeof (mChosenPropsToDelete) / sizeof (mChosenPropsToDelete[0]));
++       Index++)
++  {
++    FdtStatus = FdtDelProp (Fdt, ChosenOffset, mChosenPropsToDelete[Index]);
++    if ((FdtStatus != 0) && (FdtStatus != -FDT_ERR_NOTFOUND)) {
++      DEBUG ((
++        DEBUG_ERROR,
++        "ONYX: dtpublish delete %a failed fdt=%d\n",
++        mChosenPropsToDelete[Index],
++        FdtStatus
++        ));
++      return EFI_DEVICE_ERROR;
++    }
++  }
++
++  Status = OnyxSanitizeBootargs (Fdt, ChosenOffset);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++
++  return EFI_SUCCESS;
++}
++
++/**
++  Idempotent UFS CacheCoherency fixup on the FDT copy.
++
++  IortDtDxe already writes this property into the XBL DT it scans,
++  but whether that tree is the same object as the x0 runtime FDT is
++  unknown, so the copy is fixed up independently: already 1 is a
++  no-op, anything else is (re)written. The value is stored as four
++  big-endian bytes written by hand, so no byte-swap library class
++  beyond the audited set is needed.
++
++  A missing node is logged and tolerated for now (skeleton);
++  TODO(4c-probe): decide from the diagnostic dump whether node
++  absence must become a hard failure.
++
++  @retval EFI_SUCCESS  Property is 1, or node absent (logged).
++  @retval others       Caller must not publish.
++**/
++STATIC
++EFI_STATUS
++OnyxApplyIortFixup (
++  IN OUT VOID  *Fdt
++  )
++{
++  INT32        NodeOffset;
++  CONST UINT8  *Value;
++  INT32        ValueLength;
++  INT32        FdtStatus;
++  UINT8        OneBigEndian[4];
++
++  NodeOffset = FdtPathOffset (Fdt, "/soc/iort/NAMEDNODE_UFS_95MEM");
++  if (NodeOffset < 0) {
++    DEBUG ((
++      DEBUG_WARN,
++      "ONYX: dtpublish iort node absent fdt=%d, fixup skipped\n",
++      NodeOffset
++      ));
++    return EFI_SUCCESS;
++  }
++
++  Value = (CONST UINT8 *)FdtGetProp (
++                           Fdt,
++                           NodeOffset,
++                           "CacheCoherency",
++                           &ValueLength
++                           );
++  if ((Value != NULL) && (ValueLength == 4) &&
++      (Value[0] == 0) && (Value[1] == 0) &&
++      (Value[2] == 0) && (Value[3] == 1))
++  {
++    DEBUG ((DEBUG_INFO, "ONYX: dtpublish iort CacheCoherency already 1\n"));
++    return EFI_SUCCESS;
++  }
++
++  OneBigEndian[0] = 0;
++  OneBigEndian[1] = 0;
++  OneBigEndian[2] = 0;
++  OneBigEndian[3] = 1;
++
++  FdtStatus = FdtSetProp (
++                Fdt,
++                NodeOffset,
++                "CacheCoherency",
++                OneBigEndian,
++                (INT32)sizeof (OneBigEndian)
++                );
++  if (FdtStatus != 0) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish iort fixup failed fdt=%d\n", FdtStatus));
++    return EFI_DEVICE_ERROR;
++  }
++
++  DEBUG ((DEBUG_INFO, "ONYX: dtpublish iort CacheCoherency set to 1\n"));
++  return EFI_SUCCESS;
++}
++
++/**
++  Entry point. See the file header for the fail-closed contract.
++**/
++EFI_STATUS
++EFIAPI
++OnyxDtPublishDxeEntryPoint (
++  IN EFI_HANDLE        ImageHandle,
++  IN EFI_SYSTEM_TABLE  *SystemTable
++  )
++{
++  VOID                       *Hob;
++  CONST ONYX_FDT_HANDOFF_HOB *Handoff;
++  CONST UINT8                *Source;
++  UINT32                     TotalSize;
++  UINTN                      Pages;
++  VOID                       *Copy;
++  INT32                      FdtStatus;
++  EFI_STATUS                 Status;
++
++  (VOID)ImageHandle;
++  (VOID)SystemTable;
++  Copy = NULL;
++
++  Hob = GetFirstGuidHob (&gOnyxFdtHandoffHobGuid);
++  if (Hob == NULL) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail no handoff hob\n"));
++    return EFI_NOT_FOUND;
++  }
++
++  if (GET_GUID_HOB_DATA_SIZE (Hob) < sizeof (ONYX_FDT_HANDOFF_HOB)) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail handoff hob too small\n"));
++    return EFI_NOT_FOUND;
++  }
++
++  Handoff = (CONST ONYX_FDT_HANDOFF_HOB *)GET_GUID_HOB_DATA (Hob);
++
++  if (Handoff->Version != ONYX_FDT_HANDOFF_VERSION) {
++    DEBUG ((
++      DEBUG_ERROR,
++      "ONYX: dtpublish fail handoff version %u\n",
++      Handoff->Version
++      ));
++    return EFI_UNSUPPORTED;
++  }
++
++  if ((Handoff->Status != ONYX_FDT_HANDOFF_STATUS_ACCEPTED) ||
++      (Handoff->ResultCode != 0))
++  {
++    DEBUG ((
++      DEBUG_ERROR,
++      "ONYX: dtpublish fail handoff status %u result %d\n",
++      Handoff->Status,
++      Handoff->ResultCode
++      ));
++    return EFI_NOT_FOUND;
++  }
++
++  //
++  // The recorded ABL initrd range is diagnostic only. It is logged
++  // for the probe dump and never adopted; the /chosen properties
++  // pointing at it are deleted from the copy below.
++  //
++  DEBUG ((
++    DEBUG_INFO,
++    "ONYX: dtpublish handoff fdt 0x%lx size 0x%lx initrd 0x%lx-0x%lx\n",
++    Handoff->FdtAddr,
++    Handoff->FdtSize,
++    Handoff->InitrdStart,
++    Handoff->InitrdEnd
++    ));
++
++  if ((Handoff->FdtAddr == 0) || ((Handoff->FdtAddr & 0x7) != 0)) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail fdt address 0x%lx\n", Handoff->FdtAddr));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  if ((Handoff->FdtSize == 0) || (Handoff->FdtSize > ONYX_FDT_MAX_SIZE)) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail fdt size 0x%lx\n", Handoff->FdtSize));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  //
++  // Second validation in DXE (SEC already validated): the memory
++  // must still hold the tree the HOB describes. Magic is checked
++  // byte-wise (big-endian 0xd00dfeed) before any header field is
++  // trusted, then the library header check and an exact totalsize
++  // match against the HOB.
++  //
++  Source = (CONST UINT8 *)(UINTN)Handoff->FdtAddr;
++  if ((Source[0] != 0xd0) || (Source[1] != 0x0d) ||
++      (Source[2] != 0xfe) || (Source[3] != 0xed))
++  {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail fdt magic\n"));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  FdtStatus = FdtCheckHeader (Source);
++  if (FdtStatus != 0) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail fdt header fdt=%d\n", FdtStatus));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  TotalSize = FdtTotalSize (Source);
++  if ((TotalSize == 0) || (TotalSize > ONYX_FDT_MAX_SIZE) ||
++      ((UINT64)TotalSize != Handoff->FdtSize))
++  {
++    DEBUG ((
++      DEBUG_ERROR,
++      "ONYX: dtpublish fail totalsize %u vs hob 0x%lx\n",
++      TotalSize,
++      Handoff->FdtSize
++      ));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  //
++  // Copy into pages whose type survives ExitBootServices. A plain
++  // pool allocation would be boot-services memory and could be
++  // recycled under the published pointer; that is exactly the
++  // stock-driver contract this route replaces.
++  //
++  Pages = (UINTN)((TotalSize + ONYX_FDT_FIXUP_SLACK + EFI_PAGE_SIZE - 1) /
++                  EFI_PAGE_SIZE);
++  //
++  // MemoryAllocationLib has no ACPI-reclaim page allocator (its
++  // AllocatePages() is boot-services data), so use the boot
++  // services table directly. Corrected 2026-12-24 at first EDK2
++  // build (11-build-skeleton.log).
++  //
++  Status = gBS->AllocatePages (
++                  AllocateAnyPages,
++                  EfiACPIReclaimMemory,
++                  Pages,
++                  (EFI_PHYSICAL_ADDRESS *)&Copy
++                  );
++  if (EFI_ERROR (Status) || (Copy == NULL)) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail allocate %u pages %r\n", (UINT32)Pages, Status));
++    return EFI_OUT_OF_RESOURCES;
++  }
++
++  gBS->CopyMem (Copy, (VOID *)Source, TotalSize);
++
++  FdtStatus = FdtOpenInto (Copy, Copy, (UINT32)(Pages * EFI_PAGE_SIZE));
++  if (FdtStatus != 0) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail open-into fdt=%d\n", FdtStatus));
++    Status = EFI_DEVICE_ERROR;
++    goto Fail;
++  }
++
++  Status = OnyxSanitizeChosen (Copy);
++  if (EFI_ERROR (Status)) {
++    goto Fail;
++  }
++
++  Status = OnyxApplyIortFixup (Copy);
++  if (EFI_ERROR (Status)) {
++    goto Fail;
++  }
++
++  FdtStatus = FdtPack (Copy);
++  if (FdtStatus != 0) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail pack fdt=%d\n", FdtStatus));
++    Status = EFI_DEVICE_ERROR;
++    goto Fail;
++  }
++
++  //
++  // Final self-check of the exact bytes being published.
++  //
++  FdtStatus = FdtCheckHeader (Copy);
++  if ((FdtStatus != 0) ||
++      (FdtTotalSize (Copy) == 0) ||
++      (FdtTotalSize (Copy) > Pages * EFI_PAGE_SIZE))
++  {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail final check fdt=%d\n", FdtStatus));
++    Status = EFI_DEVICE_ERROR;
++    goto Fail;
++  }
++
++  Status = gBS->InstallConfigurationTable (&gFdtTableGuid, Copy);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail install table %r\n", Status));
++    goto Fail;
++  }
++
++  DEBUG ((
++    DEBUG_INFO,
++    "ONYX: dtpublish published copy 0x%lx size %u pages %u\n",
++    (UINT64)(UINTN)Copy,
++    FdtTotalSize (Copy),
++    (UINT32)Pages
++    ));
++
++  //
++  // The copy now belongs to the configuration table; do not free it.
++  //
++  return EFI_SUCCESS;
++
++Fail:
++  if (Copy != NULL) {
++    gBS->FreePages ((EFI_PHYSICAL_ADDRESS)(UINTN)Copy, Pages);
++  }
++
++  DEBUG ((DEBUG_ERROR, "ONYX: dtpublish fail status %r, nothing published\n", Status));
++  return Status;
++}
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.h b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.h
+new file mode 100644
+index 0000000..5fa76df
+--- /dev/null
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.h
+@@ -0,0 +1,90 @@
++/** @file
++  OnyxDtPublishDxe.h -- shared SEC -> DXE FDT handoff HOB definition.
++
++  UNVERIFIED: host-side implementation preparation only (2026-12-24).
++  Not built with EDK2, not run on any device, not integrated into
++  onyx.dsc / onyx.fdf. See README.md and STATIC_CHECK.md in this
++  directory, and docs/boot-chain/DT_PLATFORM_AUDIT.md (route A),
++  DT_ACPI_PUBLICATION_DESIGN.md section 2, HANDOFF_DESIGN.md section 3.
++
++  This header is the single shared definition for both sides:
++    - producer: SEC (future batch 2 work) builds a GUID HOB whose data
++      is one ONYX_FDT_HANDOFF_HOB and must define its own copy of the
++      GUID from ONYX_FDT_HANDOFF_HOB_GUID below;
++    - consumer: OnyxDtPublishDxe (DXE) reads it via GetFirstGuidHob().
++
++  Copyright (c) 2026, ONYX-LINUX contributors. SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++
++#ifndef ONYX_DT_PUBLISH_DXE_H_
++#define ONYX_DT_PUBLISH_DXE_H_
++
++#include <Uefi.h>
++
++//
++// HOB GUID. Newly generated for this project on 2026-12-24 with a
++// random version-4 UUID (Python uuid.uuid4()); see README.md for the
++// generation record. It intentionally differs from the UniXNU
++// entry-argument HOB GUID (DAEE82E6-8090-4E72-BFB9-78C13CD4E359),
++// which carries only a UINT64 and cannot express this structure.
++//
++#define ONYX_FDT_HANDOFF_HOB_GUID \
++  { 0xff0fe7a7, 0xc766, 0x4676, { 0x8a, 0x80, 0x9b, 0x12, 0x0b, 0x2c, 0x03, 0x16 } }
++
++extern EFI_GUID  gOnyxFdtHandoffHobGuid;
++
++//
++// Structure version. Bump on any layout change; the consumer rejects
++// unknown versions (fail-closed) instead of guessing.
++//
++#define ONYX_FDT_HANDOFF_VERSION  1U
++
++//
++// Handoff status written by SEC. Only ACCEPTED may lead to DT
++// publication; every other value (including a zero-filled HOB) is a
++// rejection. There is no fallback to any static DTB.
++//
++#define ONYX_FDT_HANDOFF_STATUS_UNKNOWN   0U
++#define ONYX_FDT_HANDOFF_STATUS_ACCEPTED  1U
++#define ONYX_FDT_HANDOFF_STATUS_REJECTED  2U
++
++//
++// Upper bound for the runtime FDT accepted by the DXE consumer.
++// The captured runtime FDT is ~846 KiB; 16 MiB leaves generous room
++// while still catching a corrupt totalsize before any allocation.
++//
++#define ONYX_FDT_MAX_SIZE  (16U * 1024U * 1024U)
++
++//
++// Extra space added to the published copy so /chosen rewriting and
++// the IORT fixup have slack after FdtOpenInto().
++//
++#define ONYX_FDT_FIXUP_SLACK  (64U * 1024U)
++
++typedef struct {
++  UINT32    Version;      ///< ONYX_FDT_HANDOFF_VERSION
++  UINT32    Status;       ///< ONYX_FDT_HANDOFF_STATUS_*
++  INT32     ResultCode;   ///< Producer detail code; 0 == accepted cleanly.
++                          ///< Non-zero with ACCEPTED is inconsistent and
++                          ///< the consumer rejects it. Negative values are
++                          ///< producer-defined rejection reasons (TBD with
++                          ///< the SEC producer; consumer only logs it).
++  UINT32    Reserved;     ///< Must be zero in version 1.
++  UINT64    FdtAddr;      ///< Physical address of the runtime FDT (x0).
++  UINT64    FdtSize;      ///< FDT totalsize as validated by SEC; the
++                          ///< consumer requires an exact match with the
++                          ///< header totalsize it re-reads.
++  UINT64    InitrdStart;  ///< ABL /chosen initrd range, recorded for
++  UINT64    InitrdEnd;    ///< diagnosis only. The consumer never adopts
++                          ///< this range; it deletes the /chosen
++                          ///< properties from the published copy.
++} ONYX_FDT_HANDOFF_HOB;
++
++//
++// Layout is part of the SEC/DXE contract: 48 bytes, no implicit
++// padding beyond the explicit Reserved field.
++//
++typedef char ONYX_FDT_HANDOFF_HOB_SIZE_ASSERT[
++  (sizeof (ONYX_FDT_HANDOFF_HOB) == 48) ? 1 : -1];
++
++#endif // ONYX_DT_PUBLISH_DXE_H_
+diff --git a/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.inf b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.inf
+new file mode 100644
+index 0000000..026ea77
+--- /dev/null
++++ b/Platforms/Xiaomi/onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.inf
+@@ -0,0 +1,50 @@
++## @file
++#  OnyxDtPublishDxe.inf -- minimal runtime-FDT publication driver (route A).
++#
++#  UNVERIFIED: host-side implementation preparation only (2026-12-24).
++#  Integrated into onyx.dsc / onyx.fdf 2026-12-24 for build acceptance;
++#  not run on any device, UNVERIFIED. See edk2/OnyxDtPublishDxe/README.md and
++#  docs/boot-chain/DT_PLATFORM_AUDIT.md section 5.2 (route A).
++#
++#  Library classes below are restricted to the set the audit confirmed
++#  as already mapped through the onyx DSC inheritance chain
++#  (DT_PLATFORM_AUDIT.md sections 1.2 and 5.2 item A1). No new DSC
++#  library mapping is required for this module.
++#
++#  Depex is TRUE on purpose: dispatch must not wait on the variable
++#  subsystem or on any setup-form infrastructure, neither of which
++#  this driver uses. Ordering after IortDtDxe is by FV placement
++#  (not APRIORI), to be done when the FDF is edited in a later step.
++#
++#  Copyright (c) 2026, ONYX-LINUX contributors.
++#  SPDX-License-Identifier: BSD-2-Clause-Patent
++##
++
++[Defines]
++  INF_VERSION                    = 0x00010005
++  BASE_NAME                      = OnyxDtPublishDxe
++  FILE_GUID                      = fdefac98-81d9-432d-93a6-58b114d83831
++  MODULE_TYPE                    = DXE_DRIVER
++  VERSION_STRING                 = 0.1
++  ENTRY_POINT                    = OnyxDtPublishDxeEntryPoint
++
++[Sources]
++  OnyxDtPublishDxe.c
++  OnyxDtPublishDxe.h
++
++[Packages]
++  MdePkg/MdePkg.dec
++
++[LibraryClasses]
++  DebugLib
++  FdtLib
++  HobLib
++  MemoryAllocationLib
++  UefiBootServicesTableLib
++  UefiDriverEntryPoint
++
++[Guids]
++  gFdtTableGuid
++
++[Depex]
++  TRUE
+diff --git a/Platforms/Xiaomi/onyxPkg/onyx.dsc b/Platforms/Xiaomi/onyxPkg/onyx.dsc
+index 05919dc..014f8a0 100644
+--- a/Platforms/Xiaomi/onyxPkg/onyx.dsc
++++ b/Platforms/Xiaomi/onyxPkg/onyx.dsc
+@@ -76,3 +76,9 @@
+   # ACPI Tables
+   #
+   #onyx/AcpiTables.inf
++  #
++  # ONYX-LINUX local (2026-12-24, UNVERIFIED): minimal runtime-FDT
++  # publication driver, route A. Fail-closed, no variable/HII/ACPI.
++  # Source of truth: onyx-linux/edk2/OnyxDtPublishDxe/
++  #
++  onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.inf
+diff --git a/Platforms/Xiaomi/onyxPkg/onyx.fdf b/Platforms/Xiaomi/onyxPkg/onyx.fdf
+index d99dfd3..80d6aea 100644
+--- a/Platforms/Xiaomi/onyxPkg/onyx.fdf
++++ b/Platforms/Xiaomi/onyxPkg/onyx.fdf
+@@ -99,6 +99,13 @@ READ_LOCK_STATUS   = TRUE
+   INF QcomPkg/Drivers/IortDtDxe/IortDtDxe.inf
+ 
+   # Device Tree
++  # ONYX-LINUX local (2026-12-24, UNVERIFIED): route A minimal
++  # runtime-FDT publisher instead of stock DtPlatformDxe (rejected:
++  # NV variable writes / fail-open ACPI / pool contract, see
++  # onyx-linux/docs/boot-chain/DT_PLATFORM_AUDIT.md). Placed after
++  # IortDtDxe above; IortDtDxe is also APRIORI-early, this driver
++  # has Depex TRUE and dispatches after the APRIORI list.
++  INF onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.inf
+   #INF EmbeddedPkg/Drivers/DtPlatformDxe/DtPlatformDxe.inf
+   #FILE FREEFORM = 25462CDA-221F-47DF-AC1D-259CFAA4E326 {
+   #  SECTION RAW = onyxPkg/FdtBlob/sm8735-xiaomi-onyx.dtb

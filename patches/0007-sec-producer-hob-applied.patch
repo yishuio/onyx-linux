@@ -1,0 +1,645 @@
+Subject: [ONYX-LINUX] SEC producer HOB: apply 0004+0005 drafts (real diff)
+
+Applied 2026-12-24 by hand against Mu-Silicium-build (HEAD 96d84def... +
+local 0001-0003+0006). 0004/0005 were anchor drafts, not mechanically
+applied; this file is the real diff vs the pre-batch tree
+(backups/2026-12-24-sec-hob-pre/). Guard body OnyxHandoff.c/.h is
+original ONYX-LINUX code (source of truth edk2/SecOnyxHandoff/),
+48-byte HOB/GUID identical to the DXE consumer. Build RELEASE
+Success 51 images, static acceptance 14/14, UNVERIFIED not flashable.
+See docs/boot-chain/BUILD_SEC_HOB_2026-12-24.md.
+
+--- a/Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S
++++ b/Silicon/Silicium/SiliciumPkg/Sec/AArch64/ModuleEntryPoint.S
+@@ -13,6 +13,11 @@
+ .set CTRL_SPAN_BIT, BIT23
+ 
+ ASM_FUNC (_ModuleEntryPoint)
++  // ONYX-LINUX 0004: capture entry x0 (ABL runtime FDT address on
++  // onyx) in callee-saved x19 before anything overwrites it.
++  // Audit A1-A6: docs/boot-chain/SEC_ARG0_A1A6_AUDIT.md (onyx PASS).
++  mov   x19, x0
++
+   // Do Platform Specific Initialization
+   bl    ASM_PFX (PlatformAssemblyInitialize)
+ 
+@@ -50,14 +55,18 @@
+   cmp   x0, x2
+   b.lt  0b
+ 
+-  // Set Jump Location
+-  ldr   x0, =ASM_PFX (SecEntry)
++  // Set Jump Location (ONYX-LINUX 0004: target via x1 so the
++  // restored Arg0 in x0 is not overwritten; x1 dead here, A3)
++  ldr   x1, =ASM_PFX (SecEntry)
+ 
+   // Clear Frame Pointer
+   mov   x29, xzr
+ 
++  // Restore captured entry x0 as SecEntry's first argument
++  mov   x0, x19
++
+   // Jump to C Code
+-  blr   x0
++  blr   x1
+ 
+   // Do Infinite Spin
+   b     .
+
+--- a/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
++++ b/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
+@@ -18,6 +18,40 @@
+ 
+ #include "Sec.h"
+ 
++#ifdef ONYX_FDT_HANDOFF
++#include <Library/PrintLib.h>
++
++#include "OnyxHandoff.h"
++
++//
++// ONYX-LINUX 0005: SEC producer for the DXE consumer
++// (OnyxDtPublishDxe). GUID/layout identical to the consumer header;
++// published on accept AND reject (fields zeroed on reject) so DXE
++// can distinguish guard rejection from a missing producer.
++// UNVERIFIED, never run on a device.
++//
++STATIC CONST EFI_GUID  mOnyxFdtHandoffHobGuid = ONYX_FDT_HANDOFF_HOB_GUID;
++STATIC ONYX_HANDOFF_RESULT  mHandoff;
++STATIC EFI_STATUS           mGuardStatus;
++
++STATIC
++VOID
++OnyxSecMarker (
++  IN CONST CHAR8  *Format,
++  ...
++  )
++{
++  CHAR8    Buffer[160];
++  UINTN    Length;
++  VA_LIST  Args;
++
++  VA_START (Args, Format);
++  Length = AsciiVSPrint (Buffer, sizeof (Buffer), Format, Args);
++  VA_END (Args);
++  SerialPortWrite ((UINT8 *)Buffer, Length);
++}
++#endif // ONYX_FDT_HANDOFF
++
+ #ifndef MDEPKG_NDEBUG
+ STATIC
+ VOID
+@@ -90,10 +124,16 @@
+ 
+ STATIC
+ VOID
+-SecMain (VOID)
++SecMain (
++  IN UINT64  Arg0
++  )
+ {
+   EFI_STATUS Status;
+ 
++#ifndef ONYX_FDT_HANDOFF
++  (VOID)Arg0;
++#endif
++
+   // Do Platform Specific Initialization
+   PlatformInitialize ();
+ 
+@@ -112,12 +152,75 @@
+   SaveAndSetDebugTimerInterrupt (TRUE);
+ #endif
+ 
++#ifdef ONYX_FDT_HANDOFF
++  //
++  // ONYX-LINUX 0005: upstream serial init above is DEBUG-only, so
++  // initialise here for RELEASE marker visibility (idempotent on
++  // the platforms audited; if it fails markers are simply lost and
++  // the HOB still records the verdict). Validate after serial,
++  // before the HOB arena exists (deviation from UniXNU 0008,
++  // SEC_ARG0_PIPELINE.md section 4).
++  //
++  SerialPortInitialize ();
++  OnyxSecMarker ("ONYX-SEC-ARG0: captured arg0=0x%016lx\n", Arg0);
++  mGuardStatus = OnyxValidateFdtHandoff (Arg0, &mHandoff);
++  if (EFI_ERROR (mGuardStatus)) {
++    OnyxSecMarker (
++      "ONYX: handoff rejected; FDT HOB not trusted status=%r result=%d\n",
++      mGuardStatus,
++      mHandoff.ResultCode
++      );
++  } else {
++    OnyxSecMarker (
++      "ONYX: handoff accepted; FDT 0x%016lx size 0x%lx initrd 0x%lx-0x%lx\n",
++      mHandoff.FdtAddress,
++      mHandoff.FdtSize,
++      mHandoff.InitrdStart,
++      mHandoff.InitrdEnd
++      );
++  }
++#endif
++
+   // Initialize Memory
+   Status = InitializeMemory ();
+   if (EFI_ERROR (Status)) {
+     return;
+   }
+ 
++#ifdef ONYX_FDT_HANDOFF
++  {
++    ONYX_FDT_HANDOFF_HOB  Hob;
++    VOID                  *Published;
++
++    ZeroMem (&Hob, sizeof (Hob));
++    Hob.Version    = ONYX_FDT_HANDOFF_VERSION;
++    Hob.ResultCode = mHandoff.ResultCode;
++    if (!EFI_ERROR (mGuardStatus)) {
++      Hob.Status      = ONYX_FDT_HANDOFF_STATUS_ACCEPTED;
++      Hob.FdtAddr     = mHandoff.FdtAddress;
++      Hob.FdtSize     = mHandoff.FdtSize;
++      Hob.InitrdStart = mHandoff.InitrdStart;
++      Hob.InitrdEnd   = mHandoff.InitrdEnd;
++    } else {
++      Hob.Status = ONYX_FDT_HANDOFF_STATUS_REJECTED;
++    }
++
++    Published = BuildGuidDataHob (&mOnyxFdtHandoffHobGuid, &Hob, sizeof (Hob));
++    if (Published != NULL) {
++      OnyxSecMarker (
++        "ONYX-SEC-ARG0: handoff HOB published status=%u result=%d\n",
++        Hob.Status,
++        Hob.ResultCode
++        );
++    } else {
++      OnyxSecMarker ("ONYX-SEC-ARG0: handoff HOB publish FAILED\n");
++    }
++    //
++    // Rejection continues boot; the DXE consumer fails closed.
++    //
++  }
++#endif
++
+   // Build CPU HOB
+   BuildCpuHob (ArmGetPhysicalAddressBits (), PcdGet8 (PcdPrePiCpuIoSize));
+ 
+@@ -148,7 +251,9 @@
+ }
+ 
+ VOID
+-SecEntry (VOID)
++SecEntry (
++  IN UINT64  Arg0
++  )
+ {
+   // Disable Data Cache
+   ArmDisableDataCache ();
+@@ -170,5 +275,5 @@
+   ArmWriteVBar ((UINTN)SecVectorTable);
+ 
+   // Enter Main SEC Function
+-  SecMain ();
++  SecMain (Arg0);
+ }
+
+--- a/Silicon/Silicium/SiliciumPkg/Sec/Sec.inf
++++ b/Silicon/Silicium/SiliciumPkg/Sec/Sec.inf
+@@ -15,6 +15,8 @@
+ 
+ [Sources]
+   Sec.c
++  OnyxHandoff.c
++  OnyxHandoff.h
+ 
+ [Sources.AArch64]
+   AArch64/ArchSec.c
+@@ -40,6 +42,8 @@
+   PrePiHobListPointerLib
+   CacheMaintenanceLib
+   MemoryMapHelperLib
++  MemoryMapLib
++  FdtLib
+   MemoryInitPeiLib
+   PlatformPeiLib
+   SerialPortLib
+
+--- a/Platforms/Xiaomi/onyxPkg/onyx.dsc
++++ b/Platforms/Xiaomi/onyxPkg/onyx.dsc
+@@ -65,6 +65,7 @@
+   # Memory Libraries
+   #
+   MemoryMapLib|onyxPkg/Library/MemoryMapLib/MemoryMapLib.inf
++  FdtLib|MdePkg/Library/BaseFdtLib/BaseFdtLib.inf
+ 
+   #
+   # QCOM Libraries
+@@ -82,3 +83,12 @@
+   # Source of truth: onyx-linux/edk2/OnyxDtPublishDxe/
+   #
+   onyxPkg/Drivers/OnyxDtPublishDxe/OnyxDtPublishDxe.inf
++
++#
++# ONYX-LINUX 0005 (UNVERIFIED): SEC FDT handoff guard switch.
++# Dropping this define silently builds a guard-less FD; acceptance
++# must grep the M1/M3 marker strings in the FD and this define in
++# the SEC compile line (SEC_ARG0_PIPELINE.md section 8).
++#
++[BuildOptions.common.EDKII.SEC]
++  *_CLANGPDB_AARCH64_CC_FLAGS = -DONYX_FDT_HANDOFF=1
+
+--- /dev/null
++++ b/Silicon/Silicium/SiliciumPkg/Sec/OnyxHandoff.h
+@@ -0,0 +1,89 @@
++/** @file
++  OnyxHandoff.h -- SEC producer side of the onyx FDT handoff.
++
++  UNVERIFIED (2026-12-24): host-side build only, never run on a
++  device. Implements the guard semantics recorded in
++  docs/boot-chain/PATCH_0008_ALIGNMENT.md section 2.1 (ownership
++  before dereference, initrd required, single-region containment,
++  512-byte end rounding) as original ONYX-LINUX code, and publishes
++  the 48-byte HOB defined by the DXE consumer
++  (edk2/OnyxDtPublishDxe/OnyxDtPublishDxe.h, integration section 10
++  of docs/boot-chain/SEC_ARG0_PIPELINE.md). The HOB layout and GUID
++  below MUST stay byte-identical to the consumer definition.
++
++  Copyright (c) 2026, ONYX-LINUX contributors.
++  SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++
++#ifndef ONYX_HANDOFF_H_
++#define ONYX_HANDOFF_H_
++
++#include <Uefi.h>
++
++//
++// HOB GUID, identical to ONYX_FDT_HANDOFF_HOB_GUID in the consumer
++// header (ff0fe7a7-c766-4676-8a80-9b120b2c0316). Note: the 0005
++// draft patch carried different trailing bytes; the consumer
++// definition wins (see SEC_ARG0_PIPELINE.md section 10).
++//
++#define ONYX_FDT_HANDOFF_HOB_GUID \
++  { 0xff0fe7a7, 0xc766, 0x4676, { 0x8a, 0x80, 0x9b, 0x12, 0x0b, 0x2c, 0x03, 0x16 } }
++
++#define ONYX_FDT_HANDOFF_VERSION          1U
++#define ONYX_FDT_HANDOFF_STATUS_UNKNOWN   0U
++#define ONYX_FDT_HANDOFF_STATUS_ACCEPTED  1U
++#define ONYX_FDT_HANDOFF_STATUS_REJECTED  2U
++#define ONYX_FDT_MAX_SIZE                 (16U * 1024U * 1024U)
++
++//
++// Producer detail codes stored in HOB ResultCode. 0 == accepted;
++// negative == rejection reason (consumer only logs it).
++//
++#define ONYX_HANDOFF_OK                 0
++#define ONYX_HANDOFF_ERR_ARG_INVALID    (-1)  // Arg0 zero / unaligned
++#define ONYX_HANDOFF_ERR_NOT_OWNED      (-2)  // outside Kernel/XBL_DT
++#define ONYX_HANDOFF_ERR_FDT_INVALID    (-3)  // header/full check/size
++#define ONYX_HANDOFF_ERR_INITRD_MISSING (-4)  // /chosen has no range
++#define ONYX_HANDOFF_ERR_RANGE_INVALID  (-5)  // containment/overlap
++
++typedef struct {
++  UINT32    Version;
++  UINT32    Status;
++  INT32     ResultCode;
++  UINT32    Reserved;
++  UINT64    FdtAddr;
++  UINT64    FdtSize;
++  UINT64    InitrdStart;
++  UINT64    InitrdEnd;
++} ONYX_FDT_HANDOFF_HOB;
++
++typedef char ONYX_FDT_HANDOFF_HOB_SIZE_ASSERT[
++  (sizeof (ONYX_FDT_HANDOFF_HOB) == 48) ? 1 : -1];
++
++typedef struct {
++  UINT64    FdtAddress;
++  UINT64    FdtSize;
++  UINT64    InitrdStart;
++  UINT64    InitrdEnd;            // raw /chosen end
++  UINT64    InitrdEndRounded512;  // validated rounded end (internal)
++  INT32     ResultCode;           // ONYX_HANDOFF_* detail code
++} ONYX_HANDOFF_RESULT;
++
++/**
++  Validate the ABL handoff pointed to by Arg0 (entry x0).
++
++  Ownership before dereference: Arg0's FDT header must lie inside a
++  single static Kernel/XBL_DT reserved region before any byte at
++  Arg0 is read. On success Result is filled and EFI_SUCCESS
++  returned; on any failure Result is zeroed except ResultCode and
++  an error status is returned. Never allocates, never writes to
++  the FDT/initrd memory (validate-only; ownership retention is a
++  later batch).
++**/
++EFI_STATUS
++OnyxValidateFdtHandoff (
++  IN  UINT64               Arg0,
++  OUT ONYX_HANDOFF_RESULT  *Result
++  );
++
++#endif // ONYX_HANDOFF_H_
+
+--- /dev/null
++++ b/Silicon/Silicium/SiliciumPkg/Sec/OnyxHandoff.c
+@@ -0,0 +1,300 @@
++/** @file
++  OnyxHandoff.c -- SEC FDT handoff guard (producer side).
++
++  UNVERIFIED (2026-12-24): host-side build only, never run on a
++  device. Original ONYX-LINUX implementation of the semantics in
++  docs/boot-chain/PATCH_0008_ALIGNMENT.md section 2.1. Known
++  deviations from the UniXNU 0008 guard it replaces: no
++  DescribeHolder stub, no unused magic macro, and the 512-byte
++  rounding is documented as rounding (not a sector-multiple
++  requirement). Static MemoryMap regions are used; whether they
++  match the real ABL placement on onyx is unknown until a
++  separately authorised RAM-only probe.
++
++  Copyright (c) 2026, ONYX-LINUX contributors.
++  SPDX-License-Identifier: BSD-2-Clause-Patent
++**/
++
++#include <PiPei.h>
++#include <Library/BaseMemoryLib.h>
++#include <Library/DebugLib.h>
++#include <Library/FdtLib.h>
++#include <Library/MemoryMapLib.h>
++
++#include "OnyxHandoff.h"
++
++//
++// libfdt full-tree check, compiled into BaseFdtLib (fdt_check.c)
++// but not declared by FdtLib.h.
++//
++INT32
++fdt_check_full (
++  IN CONST VOID  *Fdt,
++  IN UINTN       BufSize
++  );
++
++#define ONYX_MAX_OWNER_REGIONS  16
++#define ONYX_FDT_HEADER_SIZE    40
++
++typedef struct {
++  UINT64    Base;
++  UINT64    Length;
++} ONYX_REGION;
++
++STATIC
++BOOLEAN
++OnyxNameEquals (
++  IN CONST CHAR8  *Name,
++  IN CONST CHAR8  *Expected
++  )
++{
++  UINTN  Index;
++
++  for (Index = 0; Expected[Index] != '\0'; Index++) {
++    if (Name[Index] != Expected[Index]) {
++      return FALSE;
++    }
++  }
++
++  return Name[Index] == '\0';
++}
++
++STATIC
++UINTN
++OnyxCollectOwnerRegions (
++  OUT ONYX_REGION  *Regions
++  )
++{
++  EFI_MEMORY_REGION_DESCRIPTOR  *Map;
++  UINT8                         Count;
++  UINTN                         Index;
++  UINTN                         Found;
++
++  Map   = NULL;
++  Count = 0;
++  GetMemoryMap (&Map, &Count);
++  if (Map == NULL) {
++    return 0;
++  }
++
++  Found = 0;
++  for (Index = 0; Index < Count; Index++) {
++    if (Map[Index].MemoryType != EfiReservedMemoryType) {
++      continue;
++    }
++
++    if (!OnyxNameEquals (Map[Index].Name, "Kernel") &&
++        !OnyxNameEquals (Map[Index].Name, "XBL_DT"))
++    {
++      continue;
++    }
++
++    if (Found < ONYX_MAX_OWNER_REGIONS) {
++      Regions[Found].Base   = Map[Index].Address;
++      Regions[Found].Length = Map[Index].Length;
++      Found++;
++    }
++  }
++
++  return Found;
++}
++
++//
++// TRUE iff [Base, Base+Length) lies wholly inside one owner region,
++// with overflow rejected. Length 0 is never contained.
++//
++STATIC
++BOOLEAN
++OnyxRangeContained (
++  IN CONST ONYX_REGION  *Regions,
++  IN UINTN              RegionCount,
++  IN UINT64             Base,
++  IN UINT64             Length
++  )
++{
++  UINTN   Index;
++  UINT64  End;
++
++  if ((Length == 0) || (Base > MAX_UINT64 - Length)) {
++    return FALSE;
++  }
++
++  End = Base + Length;
++  for (Index = 0; Index < RegionCount; Index++) {
++    if ((Base >= Regions[Index].Base) &&
++        (End <= Regions[Index].Base + Regions[Index].Length) &&
++        (Regions[Index].Base + Regions[Index].Length >= Regions[Index].Base))
++    {
++      return TRUE;
++    }
++  }
++
++  return FALSE;
++}
++
++STATIC
++BOOLEAN
++OnyxRangesOverlap (
++  IN UINT64  BaseA,
++  IN UINT64  LengthA,
++  IN UINT64  BaseB,
++  IN UINT64  LengthB
++  )
++{
++  return (BaseA < BaseB + LengthB) && (BaseB < BaseA + LengthA);
++}
++
++//
++// Read a big-endian 32- or 64-bit /chosen cell. Returns FALSE when
++// the property is absent or has any other length.
++//
++STATIC
++BOOLEAN
++OnyxReadChosenU64 (
++  IN  CONST VOID   *Fdt,
++  IN  INT32        ChosenOffset,
++  IN  CONST CHAR8  *Name,
++  OUT UINT64       *Value
++  )
++{
++  CONST UINT8  *Prop;
++  INT32        Length;
++  UINTN        Index;
++  UINT64       Accumulator;
++
++  Prop = (CONST UINT8 *)FdtGetProp (Fdt, ChosenOffset, Name, &Length);
++  if ((Prop == NULL) || ((Length != 4) && (Length != 8))) {
++    return FALSE;
++  }
++
++  Accumulator = 0;
++  for (Index = 0; Index < (UINTN)Length; Index++) {
++    Accumulator = (Accumulator << 8) | Prop[Index];
++  }
++
++  *Value = Accumulator;
++  return TRUE;
++}
++
++EFI_STATUS
++OnyxValidateFdtHandoff (
++  IN  UINT64               Arg0,
++  OUT ONYX_HANDOFF_RESULT  *Result
++  )
++{
++  ONYX_REGION  Regions[ONYX_MAX_OWNER_REGIONS];
++  UINTN        RegionCount;
++  CONST VOID   *Fdt;
++  UINT32       TotalSize;
++  INT32        ChosenOffset;
++  UINT64       InitrdStart;
++  UINT64       InitrdEnd;
++  UINT64       InitrdEndRounded;
++
++  ZeroMem (Result, sizeof (*Result));
++
++  if ((Arg0 == 0) || ((Arg0 & 0x7) != 0)) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_ARG_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject arg0=0x%lx invalid\n", Arg0));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  //
++  // Ownership before dereference: the header bytes must be inside
++  // a single Kernel/XBL_DT reserved region before Arg0 is read.
++  //
++  RegionCount = OnyxCollectOwnerRegions (Regions);
++  if (!OnyxRangeContained (Regions, RegionCount, Arg0, ONYX_FDT_HEADER_SIZE)) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_NOT_OWNED;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject arg0=0x%lx not in Kernel/XBL_DT\n", Arg0));
++    return EFI_SECURITY_VIOLATION;
++  }
++
++  Fdt = (CONST VOID *)(UINTN)Arg0;
++  if (FdtCheckHeader (Fdt) != 0) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_FDT_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject fdt header\n"));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  TotalSize = FdtTotalSize (Fdt);
++  if ((TotalSize < ONYX_FDT_HEADER_SIZE) || (TotalSize > ONYX_FDT_MAX_SIZE)) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_FDT_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject totalsize %u\n", TotalSize));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  if (!OnyxRangeContained (Regions, RegionCount, Arg0, TotalSize)) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_RANGE_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject fdt range escapes owner region\n"));
++    return EFI_SECURITY_VIOLATION;
++  }
++
++  if (fdt_check_full (Fdt, TotalSize) != 0) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_FDT_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject fdt full check\n"));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  ChosenOffset = FdtPathOffset (Fdt, "/chosen");
++  if ((ChosenOffset < 0) ||
++      !OnyxReadChosenU64 (Fdt, ChosenOffset, "linux,initrd-start", &InitrdStart) ||
++      !OnyxReadChosenU64 (Fdt, ChosenOffset, "linux,initrd-end", &InitrdEnd))
++  {
++    //
++    // Fail-closed core: no initrd range, no acceptance. Whether
++    // the real ABL handoff carries one is unknown until probe.
++    //
++    Result->ResultCode = ONYX_HANDOFF_ERR_INITRD_MISSING;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject initrd range missing\n"));
++    return EFI_NOT_FOUND;
++  }
++
++  if ((InitrdStart == 0) || (InitrdEnd <= InitrdStart) ||
++      (InitrdEnd > MAX_UINT64 - 511))
++  {
++    Result->ResultCode = ONYX_HANDOFF_ERR_RANGE_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject initrd range 0x%lx-0x%lx\n", InitrdStart, InitrdEnd));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  //
++  // The recorded end may not be sector aligned; validate the
++  // 512-byte rounded-up end for containment (tail is never written
++  // by this guard).
++  //
++  InitrdEndRounded = (InitrdEnd + 511) & ~(UINT64)511;
++  if (!OnyxRangeContained (
++         Regions,
++         RegionCount,
++         InitrdStart,
++         InitrdEndRounded - InitrdStart
++         ))
++  {
++    Result->ResultCode = ONYX_HANDOFF_ERR_RANGE_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject initrd escapes owner region\n"));
++    return EFI_SECURITY_VIOLATION;
++  }
++
++  if (OnyxRangesOverlap (Arg0, TotalSize, InitrdStart, InitrdEndRounded - InitrdStart)) {
++    Result->ResultCode = ONYX_HANDOFF_ERR_RANGE_INVALID;
++    DEBUG ((DEBUG_ERROR, "ONYX: handoff reject fdt/initrd overlap\n"));
++    return EFI_INVALID_PARAMETER;
++  }
++
++  Result->FdtAddress         = Arg0;
++  Result->FdtSize            = TotalSize;
++  Result->InitrdStart        = InitrdStart;
++  Result->InitrdEnd          = InitrdEnd;
++  Result->InitrdEndRounded512 = InitrdEndRounded;
++  Result->ResultCode         = ONYX_HANDOFF_OK;
++  DEBUG ((
++    DEBUG_ERROR,
++    "ONYX: handoff accepted; FDT 0x%lx size 0x%lx initrd 0x%lx-0x%lx\n",
++    Arg0,
++    (UINT64)TotalSize,
++    InitrdStart,
++    InitrdEnd
++    ));
++  return EFI_SUCCESS;
++}

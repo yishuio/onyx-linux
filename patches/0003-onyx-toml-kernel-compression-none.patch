@@ -1,0 +1,27 @@
+Subject: [ONYX-LINUX local] onyx.toml: kernel_compression gzip -> none
+
+Exported via real `git diff` in research/Mu-Silicium-build on
+2026-12-24 after user plain-words confirmation. This corrects the
+earlier hand-reconstructed diff, whose hunk header was off by one
+line (@@ -14,7 instead of @@ -15,7; see
+docs/boot-chain/BUILD_TREE_TEXT_CHECK_2026-12-24.md section 2.2).
+Pre-correction copy preserved in
+backups/2026-12-24-skeleton-build-pre/patches/.
+
+Reason: third-party UniXNU-onyx constraint is uncompressed
+kernel payload; upstream gzip image fails static acceptance
+(kernel_not_gzip/arm64_magic/text_offset FAIL, acceptance.json).
+
+diff --git a/Resources/Configs/onyx.toml b/Resources/Configs/onyx.toml
+index e6e303c..aede6ca 100755
+--- a/Resources/Configs/onyx.toml
++++ b/Resources/Configs/onyx.toml
+@@ -15,7 +15,7 @@ size = 0x300000
+ # Android Boot Image Kernel Configs
+ #
+ [boot_image_kernel]
+-kernel_compression = "gzip"
++kernel_compression = "none"
+ append_dtb         = true
+ 
+ #

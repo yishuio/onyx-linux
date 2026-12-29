@@ -1,0 +1,18 @@
+Subject: [ONYX-LINUX local] Disable mu_nasm nuget extdep, use system nasm
+
+Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml renamed to
+nasm_ext_dep.yaml.disabled-local. Verified 2026-12-24 after user
+plain-words confirmation: `git -C Mu_Basecore show
+HEAD:BaseTools/Bin/nasm_ext_dep.yaml` and the renamed file have
+identical SHA256
+4571e1ea66d3c754ecc36ee01786f3b3cad02224bc5db56469a07a0f733b8135,
+so similarity index 100% is now confirmed, not assumed.
+
+Reason: nuget source pkgs.dev.azure.com timed out repeatedly
+(artifacts/build-logs/07-build.log); AARCH64 build does not need
+x86 nasm payload, system nasm 2.16.01 substitutes.
+
+diff --git a/Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml b/Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml.disabled-local
+similarity index 100%
+rename from Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml
+rename to Mu_Basecore/BaseTools/Bin/nasm_ext_dep.yaml.disabled-local
