@@ -1,0 +1,532 @@
+{
+  "schema": "onyx-boot-segment-freeze/1",
+  "generated": "2026-12-24 (line DX, host-side sample freeze; DQ section 5)",
+  "sample_package": "onyx_images_OS3.0.303.0.WOLCNXM_20260414.0000.00_16.0_cn_ee24015b18.tgz",
+  "sample_package_sha256_registered": "b3a4f529c5e14b4c8ef6dc4f7ca2a55ff4fbee57969a2bbe3f134542a95c7618",
+  "sample_package_sha256_note": "registered value from firmware/PROVENANCE.md; 10.78 GB package not recomputed in this line (SKIP-LARGE caliber)",
+  "chunk_size": 1048576,
+  "empty_segment_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "empty_segment_convention": "EMPTY rows carry sha256 of empty string",
+  "expected_differences_preregistered": {
+    "init_boot": "KSU patch compatible difference expected; localize by chunk map",
+    "vbmeta": "AVB flags patch compatible difference expected; localize by chunk map",
+    "others_tier1": "image/file_span mismatch escalates per DQ section 6, no preset conclusion"
+  },
+  "partitions": {
+    "boot": {
+      "tier": 1,
+      "partition_size": 100663296,
+      "file_size": 100663296,
+      "file_sha256": "2c7228ca8cf4e766b899458175e67f693de397fcff3a486a77ba98852acaaa72",
+      "source": "firmware/extracted (selective extraction, PROVENANCE.md)",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 36409344,
+        "vbmeta_offset": 36409344,
+        "vbmeta_size": 2368
+      },
+      "embedded_vbmeta": {
+        "algorithm": 2,
+        "rollback_index": 1769904000,
+        "flags": 0,
+        "release": "avbtool 1.3.0"
+      },
+      "embedded_vbmeta_sha256": "d8523297439d239296493554c4cac577ac1149aadaf79d266831c2df5dc7e89c",
+      "salt_source": "embedded vbmeta in sample image",
+      "image_size": 36409344,
+      "salt_hex": "b99ee1d9b485c77b089fc8f237c0fa43dacd3feb6b509d312fe095d3a77ac988",
+      "salted_sha256_recomputed": "d975cf620f989634e9c77fd7cc6047e103f9748c6206564ce4144d77c9eae49e",
+      "salted_digest_descriptor": "d975cf620f989634e9c77fd7cc6047e103f9748c6206564ce4144d77c9eae49e",
+      "tail_after_image_file_nonzero": {
+        "length": 64253952,
+        "all_zero": false,
+        "nonzero_count": 1897,
+        "first_nonzero_offset": 36409344,
+        "last_nonzero_offset": 100663267
+      },
+      "beyond_file_nonzero": {
+        "length": 0,
+        "all_zero": true,
+        "nonzero_count": 0,
+        "first_nonzero_offset": null,
+        "last_nonzero_offset": null
+      }
+    },
+    "init_boot": {
+      "tier": 1,
+      "partition_size": 8388608,
+      "file_size": 8388608,
+      "file_sha256": "e5d7dd7fd77a64828c4656618f25db417982ead77f000da9fb4bde93680f5d0f",
+      "source": "streamed from tgz member images/init_boot.img",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 2461696,
+        "vbmeta_offset": 2461696,
+        "vbmeta_size": 832
+      },
+      "salt_source": "top vbmeta.img hash descriptor",
+      "image_size": 2461696,
+      "salt_hex": "a907cc3dd1c9f52dd6e92a4b44343d38266b7a947c477ad2dc5679fd12334bc1",
+      "salted_sha256_recomputed": "01307479902cfd6d6091ea2cb8de2765fbb9cb04fac061d01551c2fd4e5e5777",
+      "salted_digest_descriptor": "01307479902cfd6d6091ea2cb8de2765fbb9cb04fac061d01551c2fd4e5e5777",
+      "tail_after_image_file_nonzero": {
+        "length": 5926912,
+        "all_zero": false,
+        "nonzero_count": 335,
+        "first_nonzero_offset": 2461696,
+        "last_nonzero_offset": 8388579
+      },
+      "beyond_file_nonzero": {
+        "length": 0,
+        "all_zero": true,
+        "nonzero_count": 0,
+        "first_nonzero_offset": null,
+        "last_nonzero_offset": null
+      }
+    },
+    "vendor_boot": {
+      "tier": 1,
+      "partition_size": 100663296,
+      "file_size": 100663296,
+      "file_sha256": "4a050d92d149551b3f10ae62c9cc6210fa9b6b81cb01fd9377e1631be8e23136",
+      "source": "firmware/extracted (selective extraction, PROVENANCE.md)",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 28520448,
+        "vbmeta_offset": 28520448,
+        "vbmeta_size": 640
+      },
+      "salt_source": "top vbmeta.img hash descriptor",
+      "image_size": 28520448,
+      "salt_hex": "a907cc3dd1c9f52dd6e92a4b44343d38266b7a947c477ad2dc5679fd12334bc1",
+      "salted_sha256_recomputed": "49efa40642f4554d2d7631004a29578a3f2ebd0c3b18376d5589d0779c3bf714",
+      "salted_digest_descriptor": "49efa40642f4554d2d7631004a29578a3f2ebd0c3b18376d5589d0779c3bf714",
+      "tail_after_image_file_nonzero": {
+        "length": 72142848,
+        "all_zero": false,
+        "nonzero_count": 243,
+        "first_nonzero_offset": 28520448,
+        "last_nonzero_offset": 100663267
+      },
+      "beyond_file_nonzero": {
+        "length": 0,
+        "all_zero": true,
+        "nonzero_count": 0,
+        "first_nonzero_offset": null,
+        "last_nonzero_offset": null
+      }
+    },
+    "dtbo": {
+      "tier": 1,
+      "partition_size": 25165824,
+      "file_size": 18874368,
+      "file_sha256": "d46764e47e28fc0ab3b63879abaae93979a741fa4ef2e0164d868968dc3a952b",
+      "source": "streamed from tgz member images/dtbo.img",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 440140,
+        "vbmeta_offset": 442368,
+        "vbmeta_size": 640
+      },
+      "salt_source": "top vbmeta.img hash descriptor",
+      "image_size": 440140,
+      "salt_hex": "a907cc3dd1c9f52dd6e92a4b44343d38266b7a947c477ad2dc5679fd12334bc1",
+      "salted_sha256_recomputed": "e751bf7c8e56648435ad27aa6053a12cf50f617c08d5ef7406b0ca1e42761562",
+      "salted_digest_descriptor": "e751bf7c8e56648435ad27aa6053a12cf50f617c08d5ef7406b0ca1e42761562",
+      "tail_after_image_file_nonzero": {
+        "length": 18434228,
+        "all_zero": false,
+        "nonzero_count": 229,
+        "first_nonzero_offset": 442368,
+        "last_nonzero_offset": 18874339
+      },
+      "beyond_file_nonzero": {
+        "length": 6291456,
+        "all_zero": true,
+        "nonzero_count": 0,
+        "first_nonzero_offset": null,
+        "last_nonzero_offset": null
+      }
+    },
+    "vbmeta": {
+      "tier": 1,
+      "partition_size": 131072,
+      "file_size": 12288,
+      "file_sha256": "84dd444843a3275dbbb9c63a0f1860816758b0cf9896f902d823c8af09b0fc33",
+      "source": "firmware/extracted (selective extraction, PROVENANCE.md)",
+      "vbmeta_header": {
+        "algorithm": 2,
+        "rollback_index": 0,
+        "flags": 0,
+        "release": "avbtool 1.3.0"
+      },
+      "chain_descriptors": [
+        {
+          "partition": "boot",
+          "rollback_index_location": 3
+        },
+        {
+          "partition": "recovery",
+          "rollback_index_location": 1
+        },
+        {
+          "partition": "vbmeta_system",
+          "rollback_index_location": 2
+        }
+      ],
+      "hash_descriptor_partitions": [
+        "countrycode",
+        "dtbo",
+        "init_boot",
+        "pvmfw",
+        "vendor_boot"
+      ],
+      "beyond_file_nonzero": {
+        "length": 118784,
+        "all_zero": true,
+        "nonzero_count": 0,
+        "first_nonzero_offset": null,
+        "last_nonzero_offset": null
+      },
+      "descriptor_tag_counts": {
+        "0": 18,
+        "1": 5,
+        "2": 5,
+        "4": 3
+      }
+    },
+    "recovery": {
+      "tier": 1,
+      "partition_size": 104857600,
+      "file_size": 104857600,
+      "file_sha256": "dc3c8b79e8e040978839ee33e69c392e60408e51b658f0c3e51416496c14e3fb",
+      "source": "streamed from tgz member images/recovery.img",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 29216768,
+        "vbmeta_offset": 29216768,
+        "vbmeta_size": 2240
+      },
+      "embedded_vbmeta": {
+        "algorithm": 2,
+        "rollback_index": 1,
+        "flags": 0,
+        "release": "avbtool 1.3.0"
+      },
+      "embedded_vbmeta_sha256": "262a6c486daf639c5f22a53aeb05b23400b33fbb7c1ff28f8248292b5ae3553f",
+      "salt_source": "embedded vbmeta in sample image",
+      "image_size": 29216768,
+      "salt_hex": "a907cc3dd1c9f52dd6e92a4b44343d38266b7a947c477ad2dc5679fd12334bc1",
+      "salted_sha256_recomputed": "a0ea729c80b7ed6039097592c8bbabdd744020b06c58e476714e35fbb9c4daa7",
+      "salted_digest_descriptor": "a0ea729c80b7ed6039097592c8bbabdd744020b06c58e476714e35fbb9c4daa7",
+      "tail_after_image_file_nonzero": {
+        "length": 75640832,
+        "all_zero": false,
+        "nonzero_count": 1815,
+        "first_nonzero_offset": 29216768,
+        "last_nonzero_offset": 104857571
+      },
+      "beyond_file_nonzero": {
+        "length": 0,
+        "all_zero": true,
+        "nonzero_count": 0,
+        "first_nonzero_offset": null,
+        "last_nonzero_offset": null
+      }
+    },
+    "vbmeta_system": {
+      "tier": 1,
+      "partition_size": null,
+      "file_size": 4096,
+      "file_sha256": "5a12fb95c8a7f19c2fa868af3486e41fe31963ac36392c7336896423e33b8701",
+      "source": "firmware/extracted (selective extraction, PROVENANCE.md)",
+      "vbmeta_header": {
+        "algorithm": 2,
+        "rollback_index": 1769904000,
+        "flags": 0,
+        "release": "avbtool 1.3.0"
+      },
+      "hashtree_descriptor_count": 3,
+      "descriptor_tag_counts": {
+        "0": 9,
+        "1": 3
+      }
+    },
+    "pvmfw": {
+      "tier": 2,
+      "partition_size": null,
+      "file_size": 1048576,
+      "file_sha256": "79383e4a8ac70a0e093f31268d9d3e5c5c05e8591247a4637fb46ba52e862b18",
+      "source": "streamed from tgz member images/pvmfw.img",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 778240,
+        "vbmeta_offset": 778240,
+        "vbmeta_size": 640
+      },
+      "salt_source": "top vbmeta.img hash descriptor",
+      "image_size": 778240,
+      "salt_hex": "a907cc3dd1c9f52dd6e92a4b44343d38266b7a947c477ad2dc5679fd12334bc1",
+      "salted_sha256_recomputed": "fe608b4460a9a700902a6f6f7003cc355e34410eab43cbfc75db60646089e92f",
+      "salted_digest_descriptor": "fe608b4460a9a700902a6f6f7003cc355e34410eab43cbfc75db60646089e92f",
+      "tail_after_image_file_nonzero": {
+        "length": 270336,
+        "all_zero": false,
+        "nonzero_count": 237,
+        "first_nonzero_offset": 778240,
+        "last_nonzero_offset": 1048547
+      }
+    },
+    "countrycode": {
+      "tier": 2,
+      "partition_size": null,
+      "file_size": 1048576,
+      "file_sha256": "5830b4af156e412aa209038a5d0d55268f128b8b24b53a14042ad4f55d01229f",
+      "source": "streamed from tgz member images/countrycode.img",
+      "footer": {
+        "version": "1.0",
+        "original_image_size": 32,
+        "vbmeta_offset": 4096,
+        "vbmeta_size": 512
+      },
+      "salt_source": "top vbmeta.img hash descriptor",
+      "image_size": 32,
+      "salt_hex": "a907cc3dd1c9f52dd6e92a4b44343d38266b7a947c477ad2dc5679fd12334bc1",
+      "salted_sha256_recomputed": "8bbb99c15eb390754bec0861fb86e1d0269eeef72b6f1409092822ec9864f079",
+      "salted_digest_descriptor": "8bbb99c15eb390754bec0861fb86e1d0269eeef72b6f1409092822ec9864f079",
+      "tail_after_image_file_nonzero": {
+        "length": 1048544,
+        "all_zero": false,
+        "nonzero_count": 117,
+        "first_nonzero_offset": 4096,
+        "last_nonzero_offset": 1048546
+      }
+    }
+  },
+  "cross_checks": [
+    {
+      "check": "streamed vbmeta == extracted vbmeta",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "boot file_size",
+      "ok": true,
+      "detail": "100663296 != 100663296"
+    },
+    {
+      "check": "boot footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 36409344, 'vbmeta_offset': 36409344, 'vbmeta_size': 2368}"
+    },
+    {
+      "check": "boot descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "boot salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "boot salted prefix vs BK",
+      "ok": true,
+      "detail": "d975cf620f989634e9c77fd7cc6047e103f9748c6206564ce4144d77c9eae49e"
+    },
+    {
+      "check": "init_boot file_size",
+      "ok": true,
+      "detail": "8388608 != 8388608"
+    },
+    {
+      "check": "init_boot file sha256 prefix",
+      "ok": true,
+      "detail": "e5d7dd7fd77a64828c4656618f25db417982ead77f000da9fb4bde93680f5d0f"
+    },
+    {
+      "check": "init_boot footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 2461696, 'vbmeta_offset': 2461696, 'vbmeta_size': 832}"
+    },
+    {
+      "check": "init_boot descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "init_boot salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "init_boot salted prefix vs BK",
+      "ok": true,
+      "detail": "01307479902cfd6d6091ea2cb8de2765fbb9cb04fac061d01551c2fd4e5e5777"
+    },
+    {
+      "check": "vendor_boot file_size",
+      "ok": true,
+      "detail": "100663296 != 100663296"
+    },
+    {
+      "check": "vendor_boot file sha256 prefix",
+      "ok": true,
+      "detail": "4a050d92d149551b3f10ae62c9cc6210fa9b6b81cb01fd9377e1631be8e23136"
+    },
+    {
+      "check": "vendor_boot footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 28520448, 'vbmeta_offset': 28520448, 'vbmeta_size': 640}"
+    },
+    {
+      "check": "vendor_boot descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "vendor_boot salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "vendor_boot salted prefix vs BK",
+      "ok": true,
+      "detail": "49efa40642f4554d2d7631004a29578a3f2ebd0c3b18376d5589d0779c3bf714"
+    },
+    {
+      "check": "dtbo file_size",
+      "ok": true,
+      "detail": "18874368 != 18874368"
+    },
+    {
+      "check": "dtbo file sha256 prefix",
+      "ok": true,
+      "detail": "d46764e47e28fc0ab3b63879abaae93979a741fa4ef2e0164d868968dc3a952b"
+    },
+    {
+      "check": "dtbo footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 440140, 'vbmeta_offset': 442368, 'vbmeta_size': 640}"
+    },
+    {
+      "check": "dtbo descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "dtbo salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "dtbo salted prefix vs BK",
+      "ok": true,
+      "detail": "e751bf7c8e56648435ad27aa6053a12cf50f617c08d5ef7406b0ca1e42761562"
+    },
+    {
+      "check": "vbmeta file_size",
+      "ok": true,
+      "detail": "12288 != 12288"
+    },
+    {
+      "check": "vbmeta file sha256 prefix",
+      "ok": true,
+      "detail": "84dd444843a3275dbbb9c63a0f1860816758b0cf9896f902d823c8af09b0fc33"
+    },
+    {
+      "check": "recovery file_size",
+      "ok": true,
+      "detail": "104857600 != 104857600"
+    },
+    {
+      "check": "recovery file sha256 prefix",
+      "ok": true,
+      "detail": "dc3c8b79e8e040978839ee33e69c392e60408e51b658f0c3e51416496c14e3fb"
+    },
+    {
+      "check": "recovery footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 29216768, 'vbmeta_offset': 29216768, 'vbmeta_size': 2240}"
+    },
+    {
+      "check": "recovery descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "recovery salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "recovery salted prefix vs BK",
+      "ok": true,
+      "detail": "a0ea729c80b7ed6039097592c8bbabdd744020b06c58e476714e35fbb9c4daa7"
+    },
+    {
+      "check": "vbmeta_system file_size",
+      "ok": true,
+      "detail": "4096 != 4096"
+    },
+    {
+      "check": "vbmeta_system file sha256 prefix",
+      "ok": true,
+      "detail": "5a12fb95c8a7f19c2fa868af3486e41fe31963ac36392c7336896423e33b8701"
+    },
+    {
+      "check": "pvmfw file_size",
+      "ok": true,
+      "detail": "1048576 != 1048576"
+    },
+    {
+      "check": "pvmfw footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 778240, 'vbmeta_offset': 778240, 'vbmeta_size': 640}"
+    },
+    {
+      "check": "pvmfw descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pvmfw salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "pvmfw salted prefix vs BK",
+      "ok": true,
+      "detail": "fe608b4460a9a700902a6f6f7003cc355e34410eab43cbfc75db60646089e92f"
+    },
+    {
+      "check": "countrycode file_size",
+      "ok": true,
+      "detail": "1048576 != 1048576"
+    },
+    {
+      "check": "countrycode footer original_image_size == BK/DQ image_size",
+      "ok": true,
+      "detail": "{'version': '1.0', 'original_image_size': 32, 'vbmeta_offset': 4096, 'vbmeta_size': 512}"
+    },
+    {
+      "check": "countrycode descriptor image_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "countrycode salted hash == descriptor digest",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "countrycode salted prefix vs BK",
+      "ok": true,
+      "detail": "8bbb99c15eb390754bec0861fb86e1d0269eeef72b6f1409092822ec9864f079"
+    }
+  ],
+  "outputs": {
+    "boot-segment-freeze-2026-12-24.tsv": "aca964d475f85339f8cb470bd3bf8729b7fefdb084fe156bef6cf8dc243a2dff",
+    "boot-chunk-map-freeze-2026-12-24.tsv": "37aa991578791adfeac3c198afe6f0cce7a8eeeb99cca2507d4181712a7efa58"
+  }
+}

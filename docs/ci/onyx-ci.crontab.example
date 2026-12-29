@@ -1,0 +1,5 @@
+# ONYX-LINUX local static regression — example only, NOT installed.
+# Install manually with `crontab -e` if desired. Host-side only:
+# no network, no device, no external CI service.
+# Daily 04:17 local time; wrapper lock prevents overlap, logs rotate.
+17 4 * * * /usr/bin/python3 /home/hatch/workspace/onyx-linux/scripts/ci-local-cron.py >> /home/hatch/workspace/onyx-linux/backups/ci-local-logs/cron.out 2>&1

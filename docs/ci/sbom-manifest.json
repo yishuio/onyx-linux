@@ -1,0 +1,1294 @@
+[
+  {
+    "name": "ack-kernel-common-ksu-baseline",
+    "version": "8d05d8f2439f6a6659b324db458b27fb2f53bb50",
+    "source": "https://android.googlesource.com/kernel/common",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "device KSU kernel baseline, comparison only; NOT the .ko KMI baseline"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "ack-kernel-common-r15",
+    "version": "4a507830d8909940399dbc711cc4d0bf54f4069b",
+    "source": "https://android.googlesource.com/kernel/common",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "tag android15-6.6-2025-03_r15; candidate KMI baseline; license not read in SBOM s7.3 (D); no signed-tag check"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "addonaa64.efi.stub",
+    "version": "257.13",
+    "license": "LGPL-2.1-or-later",
+    "type": "file",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "arm64, empty cert table; full sha256 in artifacts/systemd-stub-debian-trixie-UNVERIFIED/PROVENANCE.md"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "android-clang-r510928",
+    "version": "r510928",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "stock kernel toolchain id from boot.img version string; candidate rebuild toolchain"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "antlr4-python3-runtime",
+    "version": "4.13.2",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "brotli",
+    "version": "db24a98a",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "cffi",
+    "version": "2.1.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "chardet",
+    "version": "5.2.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "clang-lld",
+    "version": "23.1.8",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "A"
+      },
+      {
+        "name": "onyx:note",
+        "value": "host toolchain"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "cloudpickle",
+    "version": "3.1.3",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "cmocka",
+    "version": "1cc9cde3",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "coloredlogs",
+    "version": "15.0.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "cryptography",
+    "version": "51.0.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "Device-Binaries",
+    "version": "8a0af9f69b01d126f016753f8909bf2d5b4ed3b0",
+    "source": "https://github.com/Project-Silicium/Device-Binaries",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "NO LICENSE file at root; closed Qualcomm DXE blobs; do not redistribute FD/img containing blobs"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "dropbear",
+    "version": "2026.95",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "upstream tarball dual-verified (SBOM s11.1); source/artifacts not in repo/initrd/research package"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "edk2-acpica-iasl",
+    "version": "20230628.0.1",
+    "source": "https://pkgs.dev.azure.com/projectmu/acpica/_packaging/mu_iasl/nuget/v3/index.json",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "nuget, NO sha256 pin; scope=cibuild, not triggered"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "edk2-pytool-extensions",
+    "version": "0.31.7",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "edk2-pytool-library",
+    "version": "0.23.18",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "et-xmlfile",
+    "version": "2.0.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "gcc-aarch64-linux-gnu",
+    "version": "4:13.2.0-7ubuntu1",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "apt at build time; currently missing, env drift"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "gcc-host",
+    "version": "13.3.0",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "A"
+      },
+      {
+        "name": "onyx:note",
+        "value": "host toolchain"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "gitdb",
+    "version": "4.0.12",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "GitPython",
+    "version": "3.2.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "googletest",
+    "version": "86add134",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "humanfriendly",
+    "version": "10.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "joblib",
+    "version": "1.6.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "libfdt",
+    "version": "cfff8054",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "libspdm",
+    "version": "f55cf6d4",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "linuxaa64.efi.stub",
+    "version": "257.13",
+    "license": "LGPL-2.1-or-later",
+    "type": "file",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "arm64, empty cert table; full sha256 in artifacts/systemd-stub-debian-trixie-UNVERIFIED/PROVENANCE.md"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "markdown-it-py",
+    "version": "4.4.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mdurl",
+    "version": "0.1.2",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mipisyst",
+    "version": "370b5944",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mono-devel",
+    "version": "6.8.0.105+dfsg-3.6ubuntu2",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "apt at build time; currently missing"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "Mu-Basetools",
+    "version": "v2026080000.0.12",
+    "source": "https://github.com/microsoft/mu_basecore",
+    "sha256": "fcd72edf6e4e72bca0d3c81e77e59f4e8d4504e26ddff45cab4c05dd3366f203",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "prebuilt BaseTools tar.gz; sha256 pinned in yaml, download not re-hashed (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "Mu-Silicium",
+    "version": "96d84defd36bc14748b9d5655cdb9aa9ac7e8035",
+    "license": "BSD-2-Clause-style multi-copyright (root LICENSE read, no SPDX line)",
+    "source": "https://github.com/Project-Silicium/Mu-Silicium",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "shallow clone depth=1"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mu_basecore",
+    "version": "e6a6ed8c952a8562f220365c5a45259b2b105657",
+    "license": "BSD-2-Clause-Patent",
+    "source": "https://github.com/microsoft/mu_basecore",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "release/202608, not branch head"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mu_nasm",
+    "version": "20016.1.1",
+    "source": "https://pkgs.dev.azure.com/projectmu/mu/_packaging/Basetools-Binary/nuget/v3/index.json",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "nuget, NO sha256 pin; fetch timed out, locally disabled (patch 0001), system nasm substituted"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mu_oem_sample",
+    "version": "9b94609629aa407ee35dd94149529e6b75818677",
+    "source": "https://github.com/microsoft/mu_oem_sample",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "release/202608; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "mu_plus",
+    "version": "e9bae897ea93e43cec6cc8a98d490b4b48adce48",
+    "source": "https://github.com/microsoft/mu_plus",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "branch release/202608; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "MuPatches-x4",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "Auth-Service/Boot-Manager/Timer/Usb-Bus, with Mu-Silicium main repo; apply state D"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "nasm-system",
+    "version": "2.16.01-1build1",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "apt; substitutes mu_nasm; currently missing"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "oniguruma",
+    "version": "4ef89209",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "onyx-fastboot-package-OS3.0.303.0.WOLCNXM",
+    "version": "OS3.0.303.0.WOLCNXM",
+    "sha256": "b3a4f529c5e14b4c8ef6dc4f7ca2a55ff4fbee57969a2bbe3f134542a95c7618",
+    "type": "file",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "proprietary Xiaomi/Qualcomm firmware sample; DO NOT REDISTRIBUTE; not in research package"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "onyx-local-patches-0001-0003",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "local patches/; license follows upstream files"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "openpyxl",
+    "version": "3.1.5",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "openssl",
+    "version": "67b5686b4419b4cb8caa502711c41815f5279751",
+    "license": "Apache-2.0",
+    "source": "https://github.com/openssl/openssl",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "OpensslLib submodule; not compiled when SecureBoot off"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "pefile",
+    "version": "2024.8.26",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "pip",
+    "version": "26.3.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "pyasn1",
+    "version": "0.6.5",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "pyasn1-modules",
+    "version": "0.4.2",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "pycparser",
+    "version": "3.12",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "Pygments",
+    "version": "2.21.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "pygount",
+    "version": "3.2.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "python-host",
+    "version": "3.12.3",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "A"
+      },
+      {
+        "name": "onyx:note",
+        "value": "host toolchain"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "PyYAML",
+    "version": "6.0.5",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "regex",
+    "version": "2026.12.10",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python direct dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "rich",
+    "version": "15.0.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "semantic-version",
+    "version": "2.10.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "setuptools",
+    "version": "84.2.1",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "Silicium-ACPI",
+    "version": "5c65aab91a82952b5556adc38733096f120ac35e",
+    "source": "https://github.com/Project-Silicium/Silicium-ACPI",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "license not read (D); ACPI content commented out in default build"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "smmap",
+    "version": "5.0.3",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "SQLAlchemy",
+    "version": "2.1.10",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "subhook",
+    "version": "83d4e1eb",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "mu_basecore nested submodule, short commit from SBOM.md; license not read per-item (D); full list in artifacts/build-logs/04-submodules.log"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "systemd-boot-efi-debian-trixie",
+    "version": "257.13-1~deb13u1",
+    "license": "LGPL-2.1-or-later",
+    "sha256": "0e4529d9a72b35c31f34151ef8a0df20f322cfef679f4f5439394e60505b91a2",
+    "type": "file",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "unsigned arm64 .deb from deb.debian.org; PGP not verified; extracted not run"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "systemd-bootaa64.efi",
+    "version": "257.13",
+    "license": "LGPL-2.1-or-later",
+    "type": "file",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "arm64, empty cert table; full sha256 in artifacts/systemd-stub-debian-trixie-UNVERIFIED/PROVENANCE.md"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "typing-extensions",
+    "version": "4.16.0",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "uuid-dev",
+    "version": "2.39.3-9ubuntu6.6",
+    "type": "application",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "A"
+      },
+      {
+        "name": "onyx:note",
+        "value": "apt"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  },
+  {
+    "name": "XlsxWriter",
+    "version": "3.3.7",
+    "source": "https://pypi.org",
+    "properties": [
+      {
+        "name": "onyx:evidence-grade",
+        "value": "B"
+      },
+      {
+        "name": "onyx:note",
+        "value": "python transitive dep (venv); no --hash pin; license not read (D)"
+      },
+      {
+        "name": "onyx:declared-in",
+        "value": "SBOM.md"
+      }
+    ]
+  }
+]
