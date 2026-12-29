@@ -1,0 +1,15 @@
+boot
+countrycode
+dtbo
+init_boot
+mi_ext
+odm
+product
+pvmfw
+recovery
+system
+system_dlkm
+system_ext
+vendor
+vendor_boot
+vendor_dlkm

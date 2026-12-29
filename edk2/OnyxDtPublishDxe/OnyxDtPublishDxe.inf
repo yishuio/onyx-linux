@@ -1,0 +1,50 @@
+## @file
+#  OnyxDtPublishDxe.inf -- minimal runtime-FDT publication driver (route A).
+#
+#  UNVERIFIED: host-side implementation preparation only (2026-12-24).
+#  Not built with EDK2, not run on any device, not yet referenced by
+#  onyx.dsc / onyx.fdf. See README.md and STATIC_CHECK.md here, and
+#  docs/boot-chain/DT_PLATFORM_AUDIT.md section 5.2 (route A).
+#
+#  Library classes below are restricted to the set the audit confirmed
+#  as already mapped through the onyx DSC inheritance chain
+#  (DT_PLATFORM_AUDIT.md sections 1.2 and 5.2 item A1). No new DSC
+#  library mapping is required for this module.
+#
+#  Depex is TRUE on purpose: dispatch must not wait on the variable
+#  subsystem or on any setup-form infrastructure, neither of which
+#  this driver uses. Ordering after IortDtDxe is by FV placement
+#  (not APRIORI), to be done when the FDF is edited in a later step.
+#
+#  Copyright (c) 2026, ONYX-LINUX contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = OnyxDtPublishDxe
+  FILE_GUID                      = fdefac98-81d9-432d-93a6-58b114d83831
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 0.1
+  ENTRY_POINT                    = OnyxDtPublishDxeEntryPoint
+
+[Sources]
+  OnyxDtPublishDxe.c
+  OnyxDtPublishDxe.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  DebugLib
+  FdtLib
+  HobLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Guids]
+  gFdtTableGuid
+
+[Depex]
+  TRUE

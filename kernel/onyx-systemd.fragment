@@ -1,0 +1,131 @@
+# ONYX-LINUX: onyx-systemd.fragment  --  UNVERIFIED DRAFT (2026-12-24)
+#
+# Purpose: additive, layout-neutral config fragment on top of the ACK
+# android15-6.6 GKI baseline (exact commit
+# 8d05d8f2439f6a6659b324db458b27fb2f53bb50, see
+# docs/kernel/KERNEL_REUSE_FEASIBILITY.md) that fills systemd gaps while
+# keeping the KMI symbol CRCs of the stock vendor modules unchanged.
+# Route: self-built GKI + this fragment + stock vendor modules.
+#
+# Rules for this file (enforced by scripts/check-fragment.py):
+#   * Additive only: only "=y" / "=m" assignments, no "is not set" lines,
+#     no turning anything off, no value changes to baseline options.
+#   * Minimal allowlist: every line below is individually justified.
+#     Any addition requires its own layout-neutrality argument plus a
+#     KMI CRC re-check (docs/kernel/KMI_OFFLINE_CHECK_PLAN.md); the
+#     checker rejects unknown extra options by default.
+#   * "Layout-neutral" here is a hypothesis with same-SoC third-party
+#     precedent (Xiaomi Pad 8 / yupei), NOT verified on onyx. Each item
+#     is presumed guilty until the offline CRC comparison passes.
+#   * Merge with scripts/kconfig/merge_config.sh, then olddefconfig,
+#     then verify every item survived (see docs/kernel/ACK_FRAGMENT.md).
+#
+# ---------------------------------------------------------------------
+# Group 1: systemd hard requirements missing on stock onyx
+# (stock evidence: /proc/config.gz excerpt, DEVTMPFS/FHANDLE not set;
+#  systemd upstream README REQUIREMENTS, accessed 2026-12-24)
+# ---------------------------------------------------------------------
+
+# DEVTMPFS: systemd hard requirement. PID 1 / udev expect the kernel to
+# populate /dev (devtmpfs) before userspace device management starts;
+# without it a full systemd stage-2 is not viable. Bool, must be =y.
+# Layout argument: adds a filesystem + device-node creation hooks in
+# driver core; does not add fields to exported structs. Same-SoC
+# precedent: yupei fragment enables it and vendor CRCs still matched
+# (third-party verified there, UNVERIFIED on onyx).
+CONFIG_DEVTMPFS=y
+
+# FHANDLE: systemd hard requirement (name_to_handle_at/open_by_handle_at;
+# used by libudev/systemd mount and path handling). Bool, must be =y.
+# Stock defconfigs explicitly set it =n, stock config has it unset.
+# Layout argument: adds two syscalls + exportfs handle helpers; no
+# exported struct layout change expected. Dependency/select chain
+# (EXPORTFS) must be confirmed in the ACK tree and after olddefconfig;
+# the checker requires EXPORTFS enabled in the final .config.
+# Same-SoC precedent as DEVTMPFS.
+CONFIG_FHANDLE=y
+
+# ---------------------------------------------------------------------
+# Group 2: systemd strongly-recommended / userspace-needed, missing on
+# stock onyx, added as modules so vmlinux stays as close to baseline
+# as possible. The .ko files must be shipped in the NixOS rootfs /
+# initramfs module set (with modules.dep) or autoload will fail.
+# ---------------------------------------------------------------------
+
+# AUTOFS_FS: systemd strongly recommends autofs for automount units
+# (.automount, e.g. home/efi automounts). Stock: not set.
+# =m (not =y) to match the yupei precedent and keep it out of vmlinux;
+# mount("autofs") triggers request_module autoload if the module is
+# present in the rootfs.
+CONFIG_AUTOFS_FS=m
+
+# CRYPTO_USER_API_HASH / CRYPTO_USER_API_SKCIPHER: AF_ALG user-space
+# crypto interface. Not a systemd core requirement; needed by
+# iwd / systemd-homed class userspace. Stock: both not set.
+# =m to match the yupei precedent; socket(AF_ALG) triggers autoload.
+# Parent CRYPTO_USER_API is expected to be pulled in via Kconfig
+# select; the checker requires it enabled in the final .config.
+CONFIG_CRYPTO_USER_API_HASH=m
+CONFIG_CRYPTO_USER_API_SKCIPHER=m
+
+# ---------------------------------------------------------------------
+# Group 3: pins of options already =y on stock onyx (verified in the
+# stock config excerpt). These are no-ops relative to stock -- they
+# exist so a baseline/defconfig drift cannot silently drop a systemd
+# requirement. If a future baseline has any of these off, turning it
+# on is NOT automatically layout-neutral and must be re-reviewed.
+# ---------------------------------------------------------------------
+
+# TMPFS + TMPFS_XATTR + TMPFS_POSIX_ACL: systemd strongly recommends
+# tmpfs with xattrs and POSIX ACLs (/run, /dev/shm, PrivateTmp=,
+# credential and ACL handling). Stock: TMPFS_XATTR=y and
+# TMPFS_POSIX_ACL=y verified (which also implies TMPFS=y).
+CONFIG_TMPFS=y
+CONFIG_TMPFS_XATTR=y
+CONFIG_TMPFS_POSIX_ACL=y
+
+# ---------------------------------------------------------------------
+# Explicitly EXCLUDED -- do NOT add these here. Each is known or
+# strongly suspected to change exported struct layout / inline helpers
+# and therefore break vendor-module KMI CRCs, or is a behavioural
+# change outside this fragment's scope. Written as prose (not as
+# "is not set" lines) because this fragment is additive-only and must
+# never turn baseline options off either. The checker blacklists
+# enabling any of them via this fragment.
+#
+#   USER_NS, PID_NS        stock: off. Change cred/nsproxy/task layout
+#                          and inline helpers; yupei kept them off for
+#                          exactly this reason. Cost accepted: no
+#                          PrivateUsers=, no unprivileged containers /
+#                          bubblewrap / Flatpak sandboxing.
+#   NF_TABLES (+ NFT_*)    stock: off. Changes struct net / sk_buff
+#                          layout. Cost accepted: iptables-legacy
+#                          only, no nftables firewall.
+#   VT, VT_CONSOLE,        stock: VT off. VT layer changes console /
+#   FRAMEBUFFER_CONSOLE    tty structures. Cost accepted: no VT
+#                          switching; seatd needs a VT-less setup.
+#   SYSVIPC, POSIX_MQUEUE  IPC accounting fields in task/nsproxy
+#                          structures; stock state unknown, so
+#                          enabling is unproven. Not added.
+#   SECCOMP,               seccomp state lives in task_struct; stock
+#   SECCOMP_FILTER         state unknown. If the ACK baseline already
+#                          has it, keep it; do not add it here.
+#   IPV6                   changes struct net / sock layout at scale;
+#                          stock state unknown. Same rule as SECCOMP.
+#   NET_NS, UTS_NS,        namespace sub-options change nsproxy
+#   IPC_NS, CGROUP_NS,     layout; stock state unknown (NAMESPACES=y
+#   TIME_NS                in defconfig, USER_NS/PID_NS off on stock).
+#                          PrivateNetwork= availability therefore
+#                          depends on the baseline, UNVERIFIED.
+#   AUDIT, TASK_XACCT,     per-task accounting/audit fields in
+#   TASK_IO_ACCOUNTING     task_struct; not added.
+#   DEVTMPFS_MOUNT         not a layout risk but a behavioural one:
+#                          systemd mounts devtmpfs itself; kernel
+#                          automount in initramfs is unwanted here.
+#   PREEMPT*/HZ_*/SMP/     scheduler, timer, page-size, VA-bits, LTO,
+#   ARM64 page/VA, LTO,    CFI, MODVERSIONS, TRIM_UNUSED_KSYMS,
+#   CFI_CLANG,             RANDSTRUCT and debug options (KASAN,
+#   MODVERSIONS,           LOCKDEP, DEBUG_*) all change ABI/layout or
+#   TRIM_UNUSED_KSYMS,     the exported symbol surface. They must stay
+#   RANDSTRUCT, DEBUG_*    exactly as the ACK/stock baseline has them.
+# ---------------------------------------------------------------------

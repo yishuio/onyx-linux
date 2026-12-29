@@ -1,0 +1,146 @@
+{
+  "elapsed_s": 520.9,
+  "fec_verified": false,
+  "partitions": [
+    {
+      "codewords_total": 188416,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 11396,
+        "padding_blocks": 242,
+        "parity_bytes": 376832,
+        "rounds": 46
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "vendor_dlkm",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 61440,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 3654,
+        "padding_blocks": 141,
+        "parity_bytes": 122880,
+        "rounds": 15
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "system_dlkm",
+      "sampled_codewords": 4101,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 200704,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 12285,
+        "padding_blocks": 112,
+        "parity_bytes": 401408,
+        "rounds": 49
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "mi_ext",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 2756608,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 170262,
+        "padding_blocks": 7,
+        "parity_bytes": 5513216,
+        "rounds": 673
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "system_ext",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 3567616,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 220132,
+        "padding_blocks": 231,
+        "parity_bytes": 7135232,
+        "rounds": 871
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "system",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 6336512,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 391317,
+        "padding_blocks": 74,
+        "parity_bytes": 12673024,
+        "rounds": 1547
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "odm",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 6885376,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 425101,
+        "padding_blocks": 192,
+        "parity_bytes": 13770752,
+        "rounds": 1681
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "vendor",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    },
+    {
+      "codewords_total": 20004864,
+      "errors": [],
+      "fec_sha256_match_checkpoint": true,
+      "fec_verified": false,
+      "layout": {
+        "covered_blocks": 1235628,
+        "padding_blocks": 24,
+        "parity_bytes": 40009728,
+        "rounds": 4884
+      },
+      "mismatch_codewords_first16": [],
+      "partition": "product",
+      "sampled_codewords": 4105,
+      "seed": 20261224,
+      "verdict": "PASS_SAMPLED_ONLY"
+    }
+  ],
+  "samples_per_partition": 4096,
+  "scope": "32836 of 40001536 codewords across 8 partitions; sampling is not full verification",
+  "seed": 20261224,
+  "verdict": "PASS_SAMPLED_ONLY"
+}

@@ -1,0 +1,3 @@
+# Placeholder: put your own SSH public key here (one per line).
+# Real keys are injected locally and are not published.
+# ssh-ed25519 AAAA... your-key-comment
