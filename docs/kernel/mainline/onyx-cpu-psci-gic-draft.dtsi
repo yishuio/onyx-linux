@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * SM8735 CPU/PSCI/GIC/timer minimal fragment — UNVERIFIED DRAFT (KS)
+ * ===================================================================
+ * Host-side draft only, 2026-12-24. NOT included by xiaomi-onyx.dts,
+ * NOT compiled (no dtc on host), NEVER booted. Values are transcribed
+ * from the same-version official sample vendor_boot DTB (offline sample
+ * measurement, see CPU_PSCI_GIC_AUDIT_KS_2026-12-24.md); offline sample
+ * does not prove user-device equivalence or Linux functional validity.
+ * No register/interrupt value here was invented or copied from another
+ * SoC. Idle-states, OPP, cpufreq and PDC are deliberately omitted
+ * (M1 fixed-frequency, deep idle off); see audit doc for the sample
+ * values held back and why.
+ *
+ * Open items before this may replace the sm8735.dtsi placeholders:
+ *  - CPU compatible: sample says "qcom,kryo" for all 8; MIDR
+ *    enumeration is 7x 0xd81 + 1x 0xd82 (which index is 0xd82 is
+ *    inferred cpu@700, not proven). Mainline naming consensus TODO.
+ *  - Timer 4th PPI: sample <1 12 0xf08>, generic armv8-timer
+ *    examples use <1 10 ...> for the hyp timer. Sample value kept;
+ *    semantics TODO, do not "fix" to 10 without evidence.
+ *  - PSCI node sits at root here (mainline convention); sample puts
+ *    it under /soc with cpu-pd/cluster-pd hierarchy (OS-initiated
+ *    idle). Hierarchy omitted in this minimal fragment.
+ *  - Boot CPU must not stay status="disabled" in a real merge;
+ *    disabled here only to keep the fragment inert while unmerged.
+ */
+
+/ {
+	psci {
+		compatible = "arm,psci-1.0";
+		method = "smc";
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		/* cluster0: cpu@0, cpu@100 (freq-domain 0)
+		 * cluster1: cpu@200..400   (freq-domain 3)
+		 * cluster2: cpu@500, cpu@600 (freq-domain 1)
+		 * cluster3: cpu@700        (freq-domain 2, prime)
+		 * reg = MPIDR affinity (sample #address-cells=<2>,
+		 * reg=<0 N>; single-cell form here is equivalent).
+		 */
+		CPU0: cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL, sample: qcom,kryo */
+			reg = <0x0>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled"; /* inert draft only, see header */
+		};
+		CPU1: cpu@100 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL */
+			reg = <0x100>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled";
+		};
+		CPU2: cpu@200 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL */
+			reg = <0x200>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled";
+		};
+		CPU3: cpu@300 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL */
+			reg = <0x300>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled";
+		};
+		CPU4: cpu@400 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL */
+			reg = <0x400>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled";
+		};
+		CPU5: cpu@500 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL */
+			reg = <0x500>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled";
+		};
+		CPU6: cpu@600 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL */
+			reg = <0x600>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1024>;
+			status = "disabled";
+		};
+		CPU7: cpu@700 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a725"; /* PROPOSAL; 0xd82 index inferred */
+			reg = <0x700>;
+			enable-method = "psci";
+			capacity-dmips-mhz = <1157>;
+			status = "disabled";
+		};
+	};
+
+	soc@0 {
+		/* Fragment assumes the sm8735.dtsi soc@0 simple-bus with
+		 * #address-cells=<2>, #size-cells=<2>, ranges; (identity).
+		 * Sample /soc is 1/1 cells; reg below is the 2-cell form
+		 * of the same physical addresses.
+		 */
+		gic: interrupt-controller@17100000 {
+			compatible = "arm,gic-v3";
+			#interrupt-cells = <3>;
+			interrupt-controller;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges;
+			reg = <0x0 0x17100000 0x0 0x10000>,	/* GICD */
+			      <0x0 0x17180000 0x0 0x200000>;	/* GICR, 1 region */
+			#redistributor-regions = <1>;
+			redistributor-stride = <0x0 0x40000>;
+			interrupts = <1 9 4>;	/* VGIC maintenance PPI */
+			status = "disabled"; /* inert draft only */
+
+			its: msi-controller@17140000 {
+				compatible = "arm,gic-v3-its";
+				msi-controller;
+				#msi-cells = <1>;
+				reg = <0x17140000 0x20000>;
+				status = "disabled";
+			};
+		};
+
+		timer {
+			compatible = "arm,armv8-timer";
+			interrupts = <1 13 0xf08>, <1 14 0xf08>,
+				     <1 11 0xf08>, <1 12 0xf08>;
+			clock-frequency = <19200000>;
+			status = "disabled"; /* inert draft only */
+		};
+	};
+};

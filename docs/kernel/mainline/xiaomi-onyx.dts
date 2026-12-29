@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Xiaomi Redmi Turbo 4 Pro (onyx) board skeleton — THEORY / UNVERIFIED
+ * =====================================================================
+ * Companion to sm8735.dtsi in this directory. Never compiled, never
+ * booted. Board values (panel, touch, battery, regulators, GPIOs) are
+ * deliberately absent: they come from the M0 asset freeze (dtbo unpack,
+ * THP ini, ACDB/mixer, battery identification), not from yupei/sheng.
+ * Dual-sourced panel (42_02_0a/36_02_0b) and touch (tm/csot) must be
+ * runtime-detected, never hard-coded to one supplier.
+ */
+
+/dts-v1/;
+#include "sm8735.dtsi"
+
+/ {
+	model = "Xiaomi Redmi Turbo 4 Pro (onyx) — DRAFT";
+	compatible = "xiaomi,onyx", "qcom,sm8735"; /* PROPOSAL */
+
+	chosen {
+		stdout-path = "serial0:115200n8"; /* TODO: UART SE id */
+	};
+
+	/* TODO: gpio-keys (power/volume), regulators-fixed for panel/
+	 * touch rails, battery node (only after identity + curve
+	 * calibration; charge limits stay read-only, see G-C gate),
+	 * fuel-gauge ti,bq27z561 on its I2C bus (compatible handling
+	 * per P14 discussion), AW882xx/SIA91xx/WCD9378 sound card
+	 * (only after PID/division identification, G-A gate).
+	 */
+};
+
+&ufs {
+	status = "disabled";	/* enable at M2 gate, not before */
+};
+
+&usb {
+	status = "disabled";	/* gadget NCM/ACM first at M1/M2 */
+	dr_mode = "peripheral";	/* TODO: role-switch chain validation */
+};
+
+&gpu {
+	status = "disabled";	/* M3, after 825 catalog lands */
+};
+
+/* Panel <panel-cell-id> 1280x2772 DSC: no node until DDIC model and
+ * init sequence are confirmed from dtbo (P11). Touch NT38771 SPI
+ * (SE @0xa90000 enumerated): no node until THP frame format and
+ * geometry are re-validated on Linux (P12). Bluetooth orne UART
+ * serdev: no node until UART/baud/MAC source measured (P13),
+ * firmware ornbtfw10/ornnv10 only — hmt*20 forbidden.
+ */

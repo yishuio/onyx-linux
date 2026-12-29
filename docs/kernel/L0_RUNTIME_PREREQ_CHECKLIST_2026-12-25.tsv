@@ -1,0 +1,64 @@
+idx	module	file	stock_stage	stock_pos_recovery	l0_pos	dt_class	dt_detail	firmware_declared	softdep_missing_pre	dependents_in_closure	risk_note
+1	debug_symbol	debug_symbol.ko	first-stage142	66	1	DT-STRING-HIT	google,debug-kinfo	none	-	2	-
+2	gh_arm_drv	gh_arm_drv.ko	first-stage142	1	2	DT-NO-HIT	-	none	-	1	-
+3	gh_dbl	gh_dbl.ko	first-stage142	106	3	DT-NO-HIT	-	none	-	1	-
+4	gh_msgq	gh_msgq.ko	first-stage142	107	4	DT-NO-HIT	-	none	-	1	-
+5	gh_rm_drv	gh_rm_drv.ko	first-stage142	108	5	DT-NO-HIT	-	none	-	4	no DT hit; Gunyah RM presence depends on hypervisor/boot chain, unknown under UEFI path
+6	qcom_scm	qcom-scm.ko	first-stage142	100	6	DT-ALIAS-HIT	qcom,scm@base@27541504,base@28024979:status=None; qcom,tee-shared-memory-bridge@base@27541504,base@28024979:status=None	none	-	3	-
+7	secure_buffer	secure_buffer.ko	first-stage142	63	7	DT-ALIAS-HIT	qcom,secure-buffer@base@27541504,base@28024979:status=None	none	-	2	-
+8	mem_buf_dev	mem_buf_dev.ko	first-stage142	61	8	DT-STRING-HIT	qcom,mem-buf	none	-	1	-
+9	msm_dma_iommu_mapping	msm_dma_iommu_mapping.ko	first-stage142	72	9	DT-NO-HIT	-	none	-	1	-
+10	qcom_dma_heaps	qcom_dma_heaps.ko	first-stage142	81	10	DT-STRING-HIT	qcom,dma-heaps	none	-	1	-
+11	smem	smem.ko	first-stage142	42	11	DT-ALIAS-HIT	qcom,smem@base@27541504,base@28024979:status=None	none	pre: qcom_hwspinlock	5	softdep pre qcom_hwspinlock absent; alias hit is reserved-memory region node, not a device node
+12	minidump	minidump.ko	first-stage142	49	12	DT-ALIAS-HIT	qcom,minidump@base@27541504,base@28024979:status=ok	none	-	2	-
+13	qcom_ipc_logging	qcom_ipc_logging.ko	first-stage142	4	13	DT-NO-HIT	-	none	-	8	-
+14	crm_v2	crm-v2.ko	first-stage142	39	14	DT-ALIAS-HIT	qcom,cam-crm-v2@base@27541504,base@28024979:status=None; qcom,disp-crm-v2@base@27541504,base@28024979:status=None; qcom,pcie-crm-v2@base@27541504,base@28024979:status=None	none	-	2	-
+15	debug_regulator	debug-regulator.ko	first-stage142	70	15	DT-NO-HIT	-	none	-	1	-
+16	proxy_consumer	proxy-consumer.ko	first-stage142	67	16	DT-NO-HIT	-	none	-	1	-
+17	gdsc_regulator	gdsc-regulator.ko	first-stage142	18	17	DT-STRING-HIT	qcom,gdsc	none	-	1	string hit qcom,gdsc; gdsc nodes are children of gcc controllers absent from closure
+18	clk_qcom	clk-qcom.ko	first-stage142	16	18	DT-NO-HIT	-	none	-	3	library only: no DT alias; actual clock controllers gcc-tuna/clk-rpmh absent -> registers no clocks by itself
+19	socinfo	socinfo.ko	first-stage142	43	19	DT-NO-HIT	-	none	-	2	-
+20	hwid	hwid.ko	first-stage142	79	20	DT-NO-HIT	-	none	-	4	-
+21	mca_sysfs	mca_sysfs.ko	vendor_dlkm/recovery-only	269	21	DT-NO-HIT	-	none	-	6	-
+22	redriver	redriver.ko	vendor_dlkm/recovery-only	251	22	DT-NO-HIT	-	none	-	1	no DT hit; dwc3 direct dep, role/redriver path unknown
+23	repeater	repeater.ko	vendor_dlkm/recovery-only	249	23	DT-NO-HIT	-	none	-	1	no DT hit; dtbo eusb2-repeater is qcom,pmic-eusb2-repeater (different driver, fragment@0 spmi) not this module
+24	miev	miev.ko	first-stage142	101	24	DT-NO-HIT	-	none	-	3	-
+25	qti_regmap_debugfs	qti-regmap-debugfs.ko	first-stage142	75	25	DT-NO-HIT	-	none	-	1	-
+26	qmi_helpers	qmi_helpers.ko	vendor_dlkm/recovery-only	168	26	DT-NO-HIT	-	none	-	1	-
+27	qcom_glink	qcom_glink.ko	vendor_dlkm/recovery-only	355	27	DT-NO-HIT	-	none	-	2	-
+28	qcom_glink_smem	qcom_glink_smem.ko	vendor_dlkm/recovery-only	356	28	DT-NO-HIT	-	none	-	1	-
+29	qcom_smd	qcom_smd.ko	vendor_dlkm/recovery-only	358	29	DT-NO-HIT	-	none	-	1	-
+30	rproc_qcom_common	rproc_qcom_common.ko	vendor_dlkm/recovery-only	350	30	DT-NO-HIT	-	none	-	2	-
+31	pdr_interface	pdr_interface.ko	vendor_dlkm/recovery-only	167	31	DT-NO-HIT	-	none	-	1	-
+32	qti_pmic_glink	qti_pmic_glink.ko	vendor_dlkm/recovery-only	206	32	DT-ALIAS-HIT	qcom,qti-pmic-glink@base@27541504,base@28024979:status=None	none	-	1	base pmic_glink node present; remote side (ADSP/PMIC glink channel) runtime unknown; battery_charger child disabled in base
+33	ucsi_qti_glink	ucsi_qti_glink.ko	vendor_dlkm/recovery-only	248	33	DT-STRING-HIT	qcom,ucsi-glink	none	-	1	string hit qcom,ucsi-glink; depends on pmic-glink channel liveness unknown
+34	wcd_usbss_i2c	wcd_usbss_i2c.ko	vendor_dlkm/recovery-only	211	34	DT-ALIAS-HIT	qcom,wcd939x-i2c@base@27541504,base@28024979:status=None,ok	none	-	1	base i2c@a8c000/wcd939x_i2c@e, one base FDT status=ok other none; parent geni i2c driver absent
+35	dwc3_msm	dwc3-msm.ko	vendor_dlkm/recovery-only	241	35	DT-ALIAS-HIT	qcom,dwc-usb3-msm@base@27541504,base@28024979:status=None	none	pre: phy-generic phy-msm-snps-hs phy-msm-ssusb-qmp eud	0	ROOT USB: ssusb base node no status(=ok); softdep pre phy-generic/phy-msm-snps-hs/phy-msm-ssusb-qmp/eud all absent from closure; clock/pinctrl/regulator suppliers (gcc-tuna/pinctrl-tuna/rpmh-regulator) absent -> deferred-probe risk
+36	phy_qcom_ufs	phy-qcom-ufs.ko	first-stage142	8	36	DT-NO-HIT	-	none	-	2	-
+37	qcom_ice	qcom_ice.ko	first-stage142	53	37	DT-NO-HIT	-	none	-	2	alias qcom,inline-crypto-engine: no such node in base+dtbo census -> binding path unknown (maybe ufshc child/phandle only)
+38	mi_schedule	mi_schedule.ko	first-stage142	133	38	DT-NO-HIT	-	none	-	2	-
+39	cmd_db	cmd-db.ko	first-stage142	38	39	DT-ALIAS-HIT	qcom,cmd-db@base@27541504,base@28024979:status=None	none	-	2	-
+40	qcom_rpmh	qcom_rpmh.ko	first-stage142	41	40	DT-ALIAS-HIT	qcom,rpmh-rsc@base@27541504,base@28024979:status=None	none	-	1	-
+41	dcvs_fp	dcvs_fp.ko	first-stage142	55	41	DT-STRING-HIT	qcom,dcvs-fp	none	-	1	-
+42	qcom_dcvs	qcom-dcvs.ko	first-stage142	56	42	DT-STRING-HIT	qcom,dcvs; qcom,dcvs-hw; qcom,dcvs-path	none	-	1	-
+43	cpu_phys_log_map	cpu_phys_log_map.ko	first-stage142	44	43	DT-NO-HIT	-	none	-	2	-
+44	qcom_llcc_pmu	qcom_llcc_pmu.ko	first-stage142	110	44	DT-STRING-HIT	qcom,llcc-pmu-ver2	none	-	1	-
+45	qcom_scmi_client	qcom_scmi_client.ko	first-stage142	57	45	DT-NO-HIT	-	none	pre: qcom_scmi_vendor	1	softdep pre qcom_scmi_vendor absent (stock pos 99, after ufs)
+46	qcom_pmu_lib	qcom-pmu-lib.ko	first-stage142	54	46	DT-STRING-HIT	qcom,pmu	none	pre: qcom_scmi_client	1	-
+47	mist	mist.ko	first-stage142	135	47	DT-STRING-HIT	qcom,memlat	none	-	2	string hit qcom,memlat only
+48	metis	metis.ko	first-stage142	134	48	DT-NO-HIT	-	none	-	1	no DT hit; stock first-stage #134, large scheduler/perf module, init-order sensitivity unknown
+49	sched_walt	sched-walt.ko	first-stage142	2	49	DT-STRING-HIT	qcom,epss	none	pre: socinfo	1	softdep pre socinfo satisfied in closure (but L0 loads socinfo#19 before sched-walt#49); stock loads sched-walt #2 very early
+50	ufshcd_crypto_qti	ufshcd-crypto-qti.ko	first-stage142	98	50	DT-NO-HIT	-	none	-	1	-
+51	ufs_qcom	ufs_qcom.ko	first-stage142	97	51	DT-ALIAS-HIT	qcom,ufshc@base@27541504,base@28024979:status=disabled	none	-	0	ROOT UFS: base ufshc disabled, dtbo fragment@16 (target ufshc_mem) overlay status=ok enables; PHY/ICE in closure but gcc/pinctrl/icc suppliers absent; loads after phy in L0 order unlike stock (ufs 97 before crypto 98, phy 8/9)
+52	phy_qcom_ufs_qmp_v4_niobe	phy-qcom-ufs-qmp-v4-niobe.ko	first-stage142	9	52	DT-ALIAS-HIT	qcom,ufs-phy-qmp-v4-niobe@dtbo[0]:status=ok	none	-	0	dtbo fragment@15 target ufsphy_mem compatible+status=ok; vdd-phy-gdsc supply -> gdsc in closure, gcc gdsc provider absent
+53	mca_event	mca_event.ko	vendor_dlkm/recovery-only	270	53	DT-NO-HIT	-	none	-	3	-
+54	mca_log	mca_log.ko	vendor_dlkm/recovery-only	274	54	DT-NO-HIT	-	none	-	6	-
+55	mca_hwid	mca_hwid.ko	vendor_dlkm/recovery-only	275	55	DT-NO-HIT	-	none	-	2	-
+56	mca_parse_dts	mca_parse_dts.ko	vendor_dlkm/recovery-only	272	56	DT-NO-HIT	-	none	-	3	-
+57	mca_platform_fg_ic_ops	mca_platform_fg_ic_ops.ko	vendor_dlkm/recovery-only	282	57	DT-NO-HIT	-	none	-	1	-
+58	mca_strategy_class	mca_strategy_class.ko	vendor_dlkm/recovery-only	303	58	DT-NO-HIT	-	none	-	1	-
+59	bq27z561	bq27z561.ko	vendor_dlkm/recovery-only	309	59	DT-ALIAS-HIT	ti,bq27z561_master@dtbo[0]:status=ok	none	-	0	ROOT charging: dtbo fragment@22 qupv3_se11_i2c bq27z561_standlone@55 status=ok; i2c-msm-geni bus driver absent from closure and not builtin -> cannot bind
+60	mca_charge_mievent	mca_charge_mievent.ko	vendor_dlkm/recovery-only	276	60	DT-NO-HIT	-	none	-	1	-
+61	mca_platform_cp_class	mca_platform_cp_class.ko	vendor_dlkm/recovery-only	285	61	DT-STRING-HIT	mca,platform_cp	none	-	1	-
+62	sc8581_sy6541	sc8581_sy6541.ko	vendor_dlkm/recovery-only	307	62	DT-ALIAS-HIT	sc8581@dtbo[0]:status=ok	none	-	0	ROOT charging: dtbo fragment@22 sc8581_master@6f status=ok; same i2c bus gap as bq27z561
+63	pm8941_pwrkey	pm8941-pwrkey.ko	vendor_dlkm/recovery-only	253	63	DT-ALIAS-HIT	qcom,pmk8350-pwrkey@base@27541504,base@28024979:status=None; qcom,pmk8350-pwrkey-bark@base@27541504,base@28024979:status=None; qcom,pmk8350-pwrkey-resin-bark@base@27541504,base@28024979:status=None; qcom,pmk8350-resin@base@27541504,base@28024979:status=None	none	-	0	ROOT buttons: base pon_hlos/pwrkey qcom,pmk8350-pwrkey no status; parent spmi bus drivers (qcom-spmi-pmic/spmi-pmic-arb) absent, SPMI_MSM_PMIC_ARB not builtin -> cannot bind

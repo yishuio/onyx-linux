@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * SM8735 (tuna) SoC skeleton — THEORY / UNVERIFIED DRAFT ONLY
+ * ============================================================
+ * Status: 2026-12-24 host-side design draft for ONYX-LINUX M1 planning.
+ * This file has NEVER been compiled against a mainline tree, NEVER booted,
+ * and contains NO register values copied from another SoC. Every address,
+ * clock id, power-domain id, interrupt and OPP marked TODO must be filled
+ * from (a) downstream tuna source extraction, (b) the stock runtime FDT
+ * asset freeze (M0), and (c) on-device validation — in that order.
+ * Nodes default to status = "disabled" until their driver + parameters
+ * pass the M-stage gates in ../../MAINLINE_MIGRATION_ROADMAP.md.
+ * Compatible strings below are PROPOSALS pending linux-arm-msm naming
+ * consensus (sun vs tuna vs sm8735); do not submit as-is.
+ *
+ * Known-by-enumeration anchors (stock FDT, function NOT verified):
+ *   GPU 0x3d00000, UFS 0x1d84000, USB 0xa600000, touch SPI SE 0xa90000.
+ * Everything else: unknown until M0.
+ */
+
+/ {
+	compatible = "qcom,sm8735";	/* TODO: naming consensus */
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	aliases {
+		/* TODO: serial0 once debug UART SE is identified */
+	};
+
+	chosen {
+		/* bootargs are owned by the bootloader/UEFI handoff design;
+		 * never hard-code initrd addresses here (see HANDOFF_DESIGN).
+		 */
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		/* Enumeration: 7x Cortex-A725-class (0xd81) + 1x 0xd82.
+		 * TODO: reg (MPIDR), enable-method=psci, idle-states,
+		 * operating-points-v2 (OPP table from downstream DT +
+		 * on-device voltage validation; fixed freq for M1).
+		 * SVE state unknown on onyx — do not copy yupei workaround.
+		 */
+		cpu@0 { device_type = "cpu"; compatible = "arm,cortex-a725"; reg = <0x0>; status = "disabled"; };
+		/* cpu@100 .. cpu@700: TODO */
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		/* TODO: real DRAM base/size + carveouts from runtime FDT.
+		 * Placeholder range must never reach a boot attempt.
+		 */
+		reg = <0x0 0x80000000 0x0 0x0>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		/* TODO (M0/M1): ADSP/CDSP/MPSS carveouts, TZ/HYP, ramoops,
+		 * framebuffer handoff region. Sizes from stock FDT only.
+		 */
+	};
+
+	soc@0 {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/* --- Interrupt / timer (addresses TODO from FDT) --- */
+		interrupt-controller {
+			compatible = "arm,gic-v3";	/* TODO: verify rev */
+			#interrupt-cells = <3>;
+			interrupt-controller;
+			reg = <0x0 0x0 0x0 0x0>, <0x0 0x0 0x0 0x0>; /* TODO GICD/GICR */
+			status = "disabled";
+		};
+
+		timer {
+			compatible = "arm,armv8-timer";
+			interrupts = <1 13 0xf08>, <1 14 0xf08>,
+				     <1 11 0xf08>, <1 10 0xf08>;
+			status = "disabled";
+		};
+
+		/* --- Platform layer: drivers do not exist upstream yet --- */
+		gcc: clock-controller@0 {
+			compatible = "qcom,sm8735-gcc";	/* PROPOSAL P1/P2 */
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			#clock-cells = <1>;
+			#reset-cells = <1>;
+			status = "disabled";
+		};
+
+		tcsrcc: clock-controller@1 {
+			compatible = "qcom,sm8735-tcsrcc"; /* PROPOSAL */
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			#clock-cells = <1>;
+			status = "disabled";
+		};
+
+		/* dispcc/gpucc/videocc/camcc/evacc/debugcc: same pattern,
+		 * one node each, all disabled, ids from downstream extract.
+		 */
+
+		tlmm: pinctrl@0 {
+			compatible = "qcom,sm8735-tlmm"; /* PROPOSAL P3 */
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			interrupts = <0 0 0>;		/* TODO */
+			gpio-controller;
+			#gpio-cells = <2>;
+			status = "disabled";
+		};
+
+		rpmhpd: power-controller {
+			compatible = "qcom,sm8735-rpmhpd"; /* PROPOSAL P5 */
+			#power-domain-cells = <1>;
+			status = "disabled";
+		};
+
+		interconnect {
+			compatible = "qcom,sm8735-rpmh-icc"; /* PROPOSAL P4 */
+			#interconnect-cells = <1>;
+			status = "disabled";
+		};
+
+		apps_smmu: iommu@0 {
+			compatible = "qcom,sm8735-smmu-500", "arm,mmu-500";
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			#iommu-cells = <1>;
+			status = "disabled";
+		};
+
+		spmi_bus: spmi@0 {
+			compatible = "qcom,spmi-pmic-arb";
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+			/* PMIC model unconfirmed (pm7550ba is a thermal-zone
+			 * clue only) — no pmic child nodes until M0 confirms.
+			 */
+		};
+
+		qupv3: geniqup@0 {
+			compatible = "qcom,geni-se-qup";
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			#address-cells = <2>;
+			#size-cells = <2>;
+			ranges;
+			status = "disabled";
+			/* SE children (I2C/SPI/UART) added per-board;
+			 * touch SPI SE enumerated at 0xa90000 (board file).
+			 * GPI DMA clocks must be on before touching SEs.
+			 */
+		};
+
+		tsens: thermal-sensor@0 {
+			compatible = "qcom,sm8735-tsens"; /* PROPOSAL */
+			reg = <0x0 0x0 0x0 0x0>;	/* TODO */
+			#thermal-sensor-cells = <1>;
+			status = "disabled";
+		};
+
+		/* --- Peripherals with enumerated anchors (still disabled) --- */
+		ufs: ufshc@1d84000 {
+			compatible = "qcom,sm8735-ufshc", "qcom,ufshc";
+			reg = <0x0 0x1d84000 0x0 0x0>;	/* size TODO */
+			interrupts = <0 0 0>;		/* TODO */
+			/* clocks/power-domains/interconnects/phy: TODO P7 */
+			status = "disabled";
+		};
+
+		usb: usb@a600000 {
+			compatible = "qcom,sm8735-dwc3", "qcom,dwc3";
+			reg = <0x0 0xa600000 0x0 0x0>;	/* size TODO */
+			interrupts = <0 0 0>;		/* TODO */
+			/* dr_mode, PHYs (eUSB2/QMP combo P8), extcon: TODO.
+			 * ssphy disabled in stock DT, reason unknown.
+			 */
+			status = "disabled";
+		};
+
+		gpu: gpu@3d00000 {
+			compatible = "qcom,adreno-825"; /* PROPOSAL P9 */
+			reg = <0x0 0x3d00000 0x0 0x0>;	/* size TODO */
+			interrupts = <0 0 0>;		/* TODO */
+			/* operating-points, power-domains, iommus, zap
+			 * firmware-name: TODO; never copy 829 tables.
+			 */
+			status = "disabled";
+		};
+
+		/* remoteproc ADSP/CDSP/MPSS (P19), DPU/DSI (P10),
+		 * camss (P18), WLAN/BT: intentionally absent until
+		 * M0 firmware/carveout inventory exists.
+		 */
+	};
+};

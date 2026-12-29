@@ -1,0 +1,135 @@
+/*
+ * onyx cpufreq-hw (EPSS) draft fragment -- LA 2026-12-24, LO fix
+ *
+ * Source: offline sample vendor_boot DTB (OS3.0.303.0.WOLCNXM,
+ * FDT A 483475 B, sha256 8da4e3f8...d5c), host-side audit only.
+ * NOT included by xiaomi-onyx.dts; not compiled (no dtc on host);
+ * proves neither bootability nor driver compatibility.
+ *
+ * Sample DT contains NO CPU operating-points-v2 table and no
+ * CPU voltage values: OPP/voltage are managed by EPSS hardware.
+ * This fragment therefore carries no OPP table; do not invent one
+ * from memlat anchor frequencies (see OPP_CPUFREQ_AUDIT_LA).
+ * Mainline qcom-cpufreq-hw reads the hardware LUT instead
+ * (see CPUFREQ_EPSS_MAINLINE_LH); LUT contents remain unknown.
+ *
+ * Domain -> CPU map (sample qcom,freq-domain on cpu nodes):
+ *   freq-domain0: cpu0 cpu1     (cluster0, memlat "silver")
+ *   freq-domain1: cpu5 cpu6     (cluster2, memlat "gold" part)
+ *   freq-domain2: cpu7          (cluster3, memlat "prime")
+ *   freq-domain3: cpu2 cpu3 cpu4 (cluster1, memlat "gold" part)
+ * Domain numbering is NOT cluster order; do not guess.
+ *
+ * reg below uses 2/2-cell form for sm8735.dtsi soc addressing
+ * (sample soc is 1/1 cells; physical addresses identical).
+ * status="disabled" is inertness before merge only.
+ *
+ * LO 2026-12-24 (LH gap fix): paired compatible proposal,
+ * #clock-cells, mainline interrupt-names, per-CPU dual
+ * references. clocks body still TODO (ids unresolved; do NOT
+ * copy SM8650 clock ids). See CPUFREQ_DRAFT_FIX_LO doc.
+ */
+
+/ {
+	soc {
+		/*
+		 * PROPOSAL (LH): SoC-specific + generic pair per
+		 * current mainline binding convention. The sample
+		 * writes only the generic string; the specific
+		 * string is a proposed name, NOT an existing
+		 * binding entry -- binding + driver match entry
+		 * still have to be added upstream. Whether the
+		 * driver still matches the generic string alone
+		 * is unverified; do not rely on it.
+		 */
+		cpufreq_hw: cpufreq-hw@17d91000 {
+			compatible = "qcom,sm8735-cpufreq-epss",
+				     "qcom,cpufreq-epss"; /* PROPOSAL */
+			reg = <0x0 0x17d91000 0x0 0x1000>,
+			      <0x0 0x17d92000 0x0 0x1000>,
+			      <0x0 0x17d93000 0x0 0x1000>,
+			      <0x0 0x17d94000 0x0 0x1000>;
+			reg-names = "freq-domain0", "freq-domain1",
+				    "freq-domain2", "freq-domain3";
+			/*
+			 * Sample interrupts (SPI, level-high):
+			 * dcvsh0..3 = 30, 31, 19, 738.
+			 * SPI 738 is identical in the SM8650
+			 * mainline node (LH); semantics still
+			 * probe-pending, keep sample value,
+			 * do not "fix".
+			 * Names below use mainline form
+			 * (dcvsh-irq-N); sample names were
+			 * dcvsh0_int..dcvsh3_int. Whether the
+			 * driver depends on names is unverified.
+			 */
+			interrupts = <0 30 4>, <0 31 4>,
+				     <0 19 4>, <0 738 4>;
+			interrupt-names = "dcvsh-irq-0", "dcvsh-irq-1",
+					  "dcvsh-irq-2", "dcvsh-irq-3";
+			/*
+			 * TODO: clocks body unresolved. Sample:
+			 * "xo" -> rsc drv clock-controller,
+			 * "alternate" -> clock-controller@100000;
+			 * controller compatibles, clock ids and
+			 * xo rate all unresolved (xo rate is the
+			 * LUT frequency-conversion base, LH).
+			 * Do NOT copy SM8650 ids (bi_tcxo_div2 /
+			 * GCC_GPLL0) -- analogy only.
+			 * Placeholder form once ids are proven:
+			 *   clocks = <&xo_provider ID>,
+			 *            <&alt_provider ID>;
+			 */
+			clock-names = "xo", "alternate";
+			#clock-cells = <1>;
+			#freq-domain-cells = <1>;
+			status = "disabled";
+		};
+	};
+
+};
+
+/*
+ * Per-CPU dual references (mainline form, LH): the driver
+ * is the CPU clock provider, so each CPU needs both
+ * clocks=<&cpufreq_hw N> and qcom,freq-domain=<&cpufreq_hw N>
+ * with N = its sample freq-domain (map in header; domain
+ * order is NOT cluster order).
+ *
+ * TODO: labels CPU0..CPU7 were added to the KS cpu draft
+ * by LO for these references; amendments only resolve once
+ * merged with that fragment. Standalone this fragment is
+ * inert and uncompiled.
+ */
+&CPU0 {
+	clocks = <&cpufreq_hw 0>;
+	qcom,freq-domain = <&cpufreq_hw 0>;
+};
+&CPU1 {
+	clocks = <&cpufreq_hw 0>;
+	qcom,freq-domain = <&cpufreq_hw 0>;
+};
+&CPU2 {
+	clocks = <&cpufreq_hw 3>;
+	qcom,freq-domain = <&cpufreq_hw 3>;
+};
+&CPU3 {
+	clocks = <&cpufreq_hw 3>;
+	qcom,freq-domain = <&cpufreq_hw 3>;
+};
+&CPU4 {
+	clocks = <&cpufreq_hw 3>;
+	qcom,freq-domain = <&cpufreq_hw 3>;
+};
+&CPU5 {
+	clocks = <&cpufreq_hw 1>;
+	qcom,freq-domain = <&cpufreq_hw 1>;
+};
+&CPU6 {
+	clocks = <&cpufreq_hw 1>;
+	qcom,freq-domain = <&cpufreq_hw 1>;
+};
+&CPU7 {
+	clocks = <&cpufreq_hw 2>;
+	qcom,freq-domain = <&cpufreq_hw 2>;
+};
