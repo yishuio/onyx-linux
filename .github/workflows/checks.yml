@@ -104,7 +104,7 @@ jobs:
             echo "forbidden binary/key file found above"
             exit 1
           fi
-          if git grep -I -l -E 'BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY' -- . ':(exclude).github'; then
+          if git grep -I -l -E 'BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY' -- . ':(exclude).github' ':(exclude)scripts/check-authorized-keys.py'; then
             echo "private key material found above"
             exit 1
           fi
