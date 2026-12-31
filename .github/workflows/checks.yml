@@ -1,0 +1,117 @@
+name: checks
+
+# Lightweight repository checks. Everything here runs only on files already
+# in this public repository: no firmware, images, keys, secrets, or
+# out-of-tree inputs are used, and nothing is uploaded as an artifact.
+# All project artifacts remain UNVERIFIED and must not be flashed.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show runner architecture and file inventory
+        run: |
+          uname -a
+          python3 --version
+          echo "tracked files: $(git ls-files | wc -l)"
+          echo "python files:  $(git ls-files '*.py' | wc -l)"
+          echo "shell files:   $(git ls-files '*.sh' | wc -l)"
+          echo "markdown:      $(git ls-files '*.md' | wc -l)"
+
+      - name: Python syntax check (parse only, nothing is executed)
+        run: |
+          python3 - <<'PY'
+          import ast, subprocess, sys
+          files = subprocess.check_output(
+              ["git", "ls-files", "-z", "*.py"]).decode().split("\0")
+          files = [f for f in files if f]
+          bad = []
+          for path in files:
+              try:
+                  with open(path, "rb") as fh:
+                      ast.parse(fh.read(), filename=path)
+              except (SyntaxError, ValueError) as exc:
+                  bad.append(f"{path}: {exc}")
+          print(f"parsed {len(files)} python files")
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          PY
+
+      - name: Shell syntax check
+        run: |
+          fail=0
+          count=0
+          while IFS= read -r -d '' f; do
+            count=$((count + 1))
+            bash -n "$f" || fail=1
+          done < <(git ls-files -z '*.sh')
+          echo "checked $count shell files"
+          exit "$fail"
+
+      - name: JSON and TOML syntax check
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, sys, tomllib
+          def tracked(pattern):
+              out = subprocess.check_output(
+                  ["git", "ls-files", "-z", pattern]).decode()
+              return [f for f in out.split("\0") if f]
+          bad = []
+          for path in tracked("*.json"):
+              try:
+                  with open(path, encoding="utf-8") as fh:
+                      json.load(fh)
+              except Exception as exc:
+                  bad.append(f"{path}: {exc}")
+          for path in tracked("*.toml"):
+              try:
+                  with open(path, "rb") as fh:
+                      tomllib.load(fh)
+              except Exception as exc:
+                  bad.append(f"{path}: {exc}")
+          print("json/toml files parsed")
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          PY
+
+      - name: No firmware, images, or private keys in the tree
+        run: |
+          # Binary payloads and key material must never enter this repo.
+          if git ls-files | grep -Ei '\.(img|bin|elf|ko|dtb|dtbo|fw|mbn|elf\.gz|tar|tgz|zip|7z|pem|key|p12|pfx)$'; then
+            echo "forbidden binary/key file found above"
+            exit 1
+          fi
+          if git grep -I -l -E 'BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY' -- . ':(exclude).github'; then
+            echo "private key material found above"
+            exit 1
+          fi
+          echo "tree is free of firmware/image/key files"
+
+      - name: README keeps the UNVERIFIED / do-not-flash warning
+        run: |
+          grep -qiE 'UNVERIFIED|未经完整验证|未经验证' README.md
+          grep -qiE 'do not flash|must not be flashed|not be flashed|禁止刷写|请勿.*刷入' README.md
+          echo "README safety warning present"
